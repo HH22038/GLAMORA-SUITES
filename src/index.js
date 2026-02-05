@@ -20,6 +20,7 @@ const dashboardRoutes = require('./routes/dashboard.routes'); // ✅ NUEVO: dash
 const insumosRoutes = require('./routes/insumos.routes');
 const cierresRoutes = require("./routes/cierres.routes");
 const configuracionRoutes = require('./routes/configuracion.routes');
+const subscriptionsRoutes = require('./routes/subscriptions.routes'); // ✅ NUEVO: subscripciones Wompi
 
 dotenv.config();
 const app = express();
@@ -42,6 +43,7 @@ app.use('/api/dashboard', dashboardRoutes); // ✅ REGISTRO DASHBOARD
 app.use('/api/insumos', insumosRoutes);
 app.use("/api/cierres", cierresRoutes);
 app.use('/api/configuracion', configuracionRoutes);
+app.use('/api/subscriptions', subscriptionsRoutes); // ✅ NUEVO: subscripciones Wompi
 
 app.get('/', (req, res) => {
   res.send('💅 Bienvenido a Glamora Suites API');
