@@ -1,232 +1,149 @@
 'use client';
-
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import ModuleCard from '../components/ModuleCard';
 import { useAuth } from '../providers/AuthProvider';
-
-type Module = {
-  title: string;
-  description: string;
-  emoji?: string;
-  accent?: string;
-};
+import { useSubscription } from '../providers/SubscriptionProvider';
 
 export default function PreDashboardPage() {
-  const { token } = useAuth();
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
+  const { tieneSuscripcion, loading: subLoading } = useSubscription();
 
-  // estado de selección + modal abierto
-  const [selected, setSelected] = useState<Module | null>(null);
-  const [open, setOpen] = useState(false);
-
-  // si no hay token, redirigir al login
   useEffect(() => {
-    if (!token) {
+    if (authLoading || subLoading) return;
+
+    // Si no está autenticado, redirigir al login
+    if (!user) {
       router.push('/auth/login');
+      return;
     }
-  }, [token, router]);
 
-  // ✅ Controlar overflow del body de forma segura (evita el error ESLint)
-  useEffect(() => {
-    if (open) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
+    // Si ya tiene suscripción, redirigir al dashboard real
+    if (tieneSuscripcion) {
+      router.push('/dashboard');
+      return;
     }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [open]);
+  }, [user, tieneSuscripcion, authLoading, subLoading, router]);
 
-  // lista de módulos
-  const modules: Module[] = [
-    { title: 'Ventas', description: 'Registro de facturas, caja y ticket', emoji: '💳', accent: '#0ea5a4' },
-    { title: 'Clientes', description: 'Ficha de clientes y fidelidad', emoji: '🧾', accent: '#f97316' },
-    { title: 'Citas', description: 'Agendar y administrar citas', emoji: '📅', accent: '#60a5fa' },
-    { title: 'Empleados', description: 'Roles, permisos y comisiones', emoji: '🧑‍💼', accent: '#a78bfa' },
-    { title: 'Inventario', description: 'Productos para venta y control', emoji: '📦', accent: '#34d399' },
-    { title: 'Insumos', description: 'Control de insumos (toallas, algodón...)', emoji: '🧻', accent: '#f472b6' },
-    { title: 'Dashboard', description: 'Comparativas mensuales y KPIs', emoji: '📊', accent: '#ef4444' },
-    { title: 'Configuración', description: 'Datos del salón, logo, sucursales', emoji: '⚙️', accent: '#64748b' },
-    { title: 'Cierres', description: 'Cierre diario y PDF profesional', emoji: '🧾', accent: '#f59e0b' },
-    { title: 'Fidelidad', description: 'Programa de puntos y premios', emoji: '🎁', accent: '#10b981' },
+  if (authLoading || subLoading) {
+    return (
+      <div style={{ 
+        display: 'flex', 
+        justifyContent: 'center', 
+        alignItems: 'center', 
+        minHeight: '100vh' 
+      }}>
+        <p>Cargando...</p>
+      </div>
+    );
+  }
+
+  const modulos = [
+    { nombre: 'Ventas', icono: '💰', descripcion: 'Facturación y punto de venta con categorías visuales' },
+    { nombre: 'Clientes', icono: '👥', descripcion: 'Gestión de clientes y fidelización' },
+    { nombre: 'Citas', icono: '📅', descripcion: 'Agenda de citas con notificaciones automáticas' },
+    { nombre: 'Empleados', icono: '👔', descripcion: 'Registro de empleados y planillas' },
+    { nombre: 'Productos', icono: '🛍️', descripcion: 'Catálogo de productos para venta' },
+    { nombre: 'Servicios', icono: '✨', descripcion: 'Servicios de belleza con precios y comisiones' },
+    { nombre: 'Inventario', icono: '📦', descripcion: 'Control de stock de productos' },
+    { nombre: 'Reportes', icono: '📊', descripcion: 'Análisis y métricas de tu negocio' },
   ];
 
-  function openModule(m: Module) {
-    setSelected(m);
-    setOpen(true);
-  }
-
-  function closeModal() {
-    setOpen(false);
-    // dejamos selected por 240ms para que la animación pueda terminar (opcional)
-    setTimeout(() => setSelected(null), 240);
-  }
-
   return (
-    <main style={{ padding: 28 }}>
-      <h1 style={{ marginBottom: 8, fontSize: 32, fontWeight: 800 }}>Bienvenido a Glamora Suites</h1>
-      <p style={{ color: '#6b7280', marginBottom: 20 }}>
-        Explora los módulos disponibles. Para comenzar a usar el sistema completa la contratación.
-      </p>
+    <main style={{ padding: 40, background: '#f9fafb', minHeight: '100vh' }}>
+      {/* Hero Section */}
+      <div style={{ 
+        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        padding: 60,
+        borderRadius: 20,
+        marginBottom: 60,
+        color: '#fff',
+        textAlign: 'center'
+      }}>
+        <h1 style={{ fontSize: 48, fontWeight: 'bold', marginBottom: 16 }}>
+          💅 Bienvenido a Glamora Suites
+        </h1>
+        <p style={{ fontSize: 20, opacity: 0.95, marginBottom: 32 }}>
+          El sistema completo de gestión para tu salón de belleza
+        </p>
+        <div style={{ 
+          background: 'rgba(255,255,255,0.2)', 
+          backdropFilter: 'blur(10px)',
+          padding: 24,
+          borderRadius: 12,
+          display: 'inline-block'
+        }}>
+          <p style={{ fontSize: 16, marginBottom: 8 }}>Plan Básico</p>
+          <p style={{ fontSize: 42, fontWeight: 'bold' }}>
+            $40 <span style={{ fontSize: 18 }}>/mes por sucursal</span>
+          </p>
+          <p style={{ fontSize: 14, opacity: 0.9 }}>Incluye 1 usuario + todos los módulos</p>
+        </div>
+      </div>
 
+      {/* Módulos Info */}
+      <h2 style={{ fontSize: 32, fontWeight: 'bold', marginBottom: 32, color: '#111827', textAlign: 'center' }}>
+        Módulos Incluidos
+      </h2>
+      
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-        gap: 14,
-        marginBottom: 22
+        gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+        gap: 24,
+        marginBottom: 60
       }}>
-        {modules.map((m) => (
-          <ModuleCard
-            key={m.title}
-            title={m.title}
-            description={m.description}
-            emoji={m.emoji}
-            accent={m.accent}
-            onClick={() => openModule(m)}
-          />
+        {modulos.map((modulo) => (
+          <div
+            key={modulo.nombre}
+            style={{
+              background: '#fff',
+              padding: 28,
+              borderRadius: 16,
+              boxShadow: '0 4px 6px rgba(0,0,0,0.07)',
+              border: '1px solid #e5e7eb'
+            }}
+          >
+            <div style={{ fontSize: 40, marginBottom: 12 }}>
+              {modulo.icono}
+            </div>
+            <h3 style={{ fontSize: 20, fontWeight: 600, marginBottom: 8, color: '#111827' }}>
+              {modulo.nombre}
+            </h3>
+            <p style={{ color: '#6b7280', fontSize: 14, lineHeight: 1.6 }}>
+              {modulo.descripcion}
+            </p>
+          </div>
         ))}
       </div>
 
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+      {/* CTA */}
+      <div style={{ textAlign: 'center' }}>
         <button
-          onClick={() => router.push('/pre-dashboard/contratar')}
+          onClick={() => router.push('/pre-dashboard/contratar/basico')}
           style={{
-            padding: '12px 18px',
-            background: '#111827',
+            padding: '18px 48px',
+            background: '#10b981',
             color: '#fff',
-            borderRadius: 8,
-            fontWeight: 700
+            fontSize: 20,
+            fontWeight: 600,
+            borderRadius: 12,
+            border: 'none',
+            cursor: 'pointer',
+            boxShadow: '0 10px 25px rgba(16, 185, 129, 0.3)',
+            transition: 'all 0.3s ease'
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.transform = 'translateY(-2px)';
+            e.currentTarget.style.boxShadow = '0 15px 35px rgba(16, 185, 129, 0.4)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.transform = 'translateY(0)';
+            e.currentTarget.style.boxShadow = '0 10px 25px rgba(16, 185, 129, 0.3)';
           }}
         >
-          Contratar Servicio
-        </button>
-
-        <button
-          onClick={() => router.push('/')}
-          style={{
-            padding: '10px 14px',
-            background: '#fff',
-            border: '1px solid #e5e7eb',
-            color: '#111827',
-            borderRadius: 8
-          }}
-        >
-          Volver
+          🚀 Contratar Servicio Ahora
         </button>
       </div>
-
-      {/* --------- MODAL CENTRADO (overlay) --------- */}
-      { (open && selected) && (
-        <div
-          aria-modal="true"
-          role="dialog"
-          onClick={closeModal}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-            background: 'rgba(15,23,42,0.45)',
-            padding: 20,
-            transition: 'opacity .18s ease'
-          }}
-        >
-          {/* Card contenedor: evita que el click interno cierre el modal */}
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: 'min(920px, 95%)',
-              maxWidth: 920,
-              borderRadius: 16,
-              background: 'linear-gradient(180deg, rgba(255,255,255,0.99), rgba(250,250,250,0.99))',
-              boxShadow: '0 30px 80px rgba(2,6,23,0.45)',
-              padding: 26,
-              transformStyle: 'preserve-3d',
-              // efecto 3D / pop-out
-              transform: open ? 'translateZ(0) scale(1) translateY(0)' : 'translateZ(-80px) scale(0.96) translateY(8px)',
-              transition: 'transform .26s cubic-bezier(.2,.9,.2,1), opacity .22s ease',
-              opacity: open ? 1 : 0
-            }}
-          >
-            <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
-              <div style={{
-                width: 60,
-                height: 60,
-                borderRadius: 12,
-                background: selected.accent || '#0ea5a4',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#fff',
-                fontSize: 28,
-                boxShadow: '0 8px 22px rgba(2,6,23,0.18)'
-              }}>
-                {selected.emoji}
-              </div>
-
-              <div style={{ flex: 1 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
-                  <div>
-                    <h2 style={{ margin: 0, fontSize: 22 }}>{selected.title}</h2>
-                    <div style={{ color: '#6b7280', marginTop: 6 }}>{selected.description}</div>
-                  </div>
-
-                  <div style={{ marginLeft: 12 }}>
-                    <button onClick={closeModal} style={{
-                      border: 'none',
-                      background: 'transparent',
-                      fontSize: 16,
-                      color: '#6b7280',
-                      cursor: 'pointer',
-                      padding: 8
-                    }}>✕</button>
-                  </div>
-                </div>
-
-                <div style={{ marginTop: 18, color: '#374151', lineHeight: 1.6 }}>
-                  <p style={{ marginTop: 0 }}>
-                    Aquí va una descripción <strong>extendida</strong> de <strong>{selected.title}</strong>. Explicación más profunda del módulo,
-                    beneficios, pasos iniciales y ejemplos de uso. Puedes completar esto desde el panel de configuración para cada salón.
-                  </p>
-
-                  <p style={{ marginTop: 8 }}>
-                    Ejemplos rápidos:
-                    <ul style={{ marginTop: 6 }}>
-                      <li>Cómo registrar una venta con ticket y devolución.</li>
-                      <li>Cómo crear una ficha de cliente y asignar puntos de fidelidad.</li>
-                      <li>Ejemplo de cierre diario y envío automático por correo.</li>
-                    </ul>
-                  </p>
-                </div>
-
-                <div style={{ marginTop: 14, display: 'flex', gap: 10 }}>
-                  <button onClick={closeModal} style={{
-                    padding: '10px 14px',
-                    borderRadius: 8,
-                    background: '#fff',
-                    border: '1px solid #e5e7eb',
-                    cursor: 'pointer'
-                  }}>Volver</button>
-
-                  <button onClick={() => router.push('/pre-dashboard/contratar')} style={{
-                    padding: '10px 14px',
-                    borderRadius: 8,
-                    background: '#0f172a',
-                    color: '#fff',
-                    border: 'none',
-                    cursor: 'pointer',
-                    fontWeight: 700
-                  }}>Contratar / Ver más</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) }
     </main>
   );
 }

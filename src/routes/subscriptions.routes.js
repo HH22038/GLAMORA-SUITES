@@ -7,6 +7,12 @@ const verificarToken = require('../services/auth.middleware');
 // Crear suscripción (usuario autenticado)
 router.post('/', verificarToken, subsCtrl.crearSuscripcion);
 
+// Obtener estado de suscripción del usuario
+router.get('/status', verificarToken, subsCtrl.obtenerEstadoSuscripcion);
+
+// Listar todas las suscripciones del usuario
+router.get('/mis-suscripciones', verificarToken, subsCtrl.listarSuscripciones);
+
 // Webhook público que recibe Wompi (NO protegido)
 router.post('/webhook', express.json(), subsCtrl.webhookPago);
 

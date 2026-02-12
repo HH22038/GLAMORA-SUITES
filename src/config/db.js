@@ -6,10 +6,17 @@ const pool = new Pool({
   ssl: {
     rejectUnauthorized: false,
   },
+  max: 5,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 2000,
 });
 
-pool.connect()
-  .then(() => console.log('✅ Conectado a PostgreSQL en Neon'))
-  .catch(err => console.error('❌ Error conectando a Neon:', err));
+pool.on('connect', () => {
+  console.log('✅ Conectado a PostgreSQL en Neon');
+});
+
+pool.on('error', (err) => {
+  console.error('❌ Error inesperado en PostgreSQL', err);
+});
 
 module.exports = pool;

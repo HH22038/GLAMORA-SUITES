@@ -1,5 +1,6 @@
 import "./globals.css";
 import { AuthProvider } from "./providers/AuthProvider";
+import { SubscriptionProvider } from "./providers/SubscriptionProvider";
 import Header from "./components/Header";
 
 export const metadata = {
@@ -12,10 +13,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es">
       <body>
         <AuthProvider>
-          <Header />
-          <main>{children}</main>
+          <SubscriptionProvider>
+            <Header />
+            <main>{children}</main>
+          </SubscriptionProvider>
         </AuthProvider>
       </body>
     </html>
   );
 }
+

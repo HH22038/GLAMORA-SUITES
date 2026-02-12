@@ -1,72 +1,98 @@
-"use client";
+'use client';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 
-import { createContext, useContext, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+interface User {
+  id: number;
+  nombre: string;
+  email: string;
+  rol: string;
+}
 
-type User = {
-  id?: number;
-  usuario?: string;
-  rol?: string;
-} | null;
-
-type AuthContextType = {
+interface AuthContextType {
+  user: User | null;
   token: string | null;
-  user: User;
-  login: (token: string, user?: User) => void;
+  loading: boolean;
+  login: (email: string, password: string) => Promise<void>;
   logout: () => void;
-};
+}
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const AuthContext = createContext<AuthContextType>({
+  user: null,
+  token: null,
+  loading: true,
+  login: async () => {},
+  logout: () => {},
+});
 
-export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
-  const [user, setUser] = useState<User>(null);
-  const router = useRouter();
+  const [loading, setLoading] = useState(true);
 
-  // 🔥 React 19: usar colas de microtasks evita la advertencia
   useEffect(() => {
-    queueMicrotask(() => {
-      if (typeof window !== "undefined") {
-        const t = localStorage.getItem("token");
-        const u = localStorage.getItem("user");
+    // Verificar si hay sesión guardada en localStorage
+    const savedToken = localStorage.getItem('token');
+    const savedUser = localStorage.getItem('user');
 
-        if (t) setToken(t);
-
-        if (u) {
-          try {
-            setUser(JSON.parse(u));
-          } catch {
-            setUser(null);
-          }
-        }
-      }
-    });
+    if (savedToken && savedUser) {
+      setToken(savedToken);
+      setUser(JSON.parse(savedUser));
+    }
+    
+    setLoading(false);
   }, []);
 
-  function login(token: string, user?: User) {
-    localStorage.setItem("token", token);
-    if (user) localStorage.setItem("user", JSON.stringify(user));
-    setToken(token);
-    if (user) setUser(user);
-  }
+  const login = async (email: string, password: string) => {
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          usuario: email,
+          password: password 
+        }),
+      });
 
-  function logout() {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    setToken(null);
+      const data = await res.json();
+
+      console.log('📩 Respuesta del backend:', data);
+
+      if (!res.ok || !data.ok) {
+        throw new Error(data.msg || 'Error en login');
+      }
+
+      if (!data.token || !data.usuario) {
+        throw new Error('Respuesta incompleta del servidor');
+      }
+
+      // Guardar en estado y localStorage
+      setToken(data.token);
+      setUser(data.usuario);
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify(data.usuario));
+
+      console.log('✅ Login exitoso:', data.usuario);
+
+    } catch (error) {
+      console.error('❌ Error en login:', error);
+      throw error;
+    }
+  };
+
+  const logout = () => {
     setUser(null);
-    router.push("/auth/login");
-  }
+    setToken(null);
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+  };
 
   return (
-    <AuthContext.Provider value={{ token, user, login, logout }}>
+    <AuthContext.Provider value={{ user, token, loading, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
-};
+}
 
 export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth debe usarse dentro de un AuthProvider");
-  return ctx;
+  return useContext(AuthContext);
 }

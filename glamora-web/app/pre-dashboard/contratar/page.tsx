@@ -1,35 +1,162 @@
 'use client';
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/providers/AuthProvider';
 
 export default function ContratarPage() {
   const router = useRouter();
-  const [empresa, setEmpresa] = useState('');
-  const [correo, setCorreo] = useState('');
-  const [telefono, setTelefono] = useState('');
-  const [msg, setMsg] = useState<string | null>(null);
+  const { token } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    // Aquí podrías llamar al backend para crear sesión de pago.
-    // Por ahora simulamos y mostramos mensaje:
-    setMsg('Simulación de pago iniciada. En producción redirigirías a Stripe/PayPal.');
-    setTimeout(() => router.push('/'), 1800); // redirige al home luego de un momento
+  // Formulario sucursal
+  const [nombre, setNombre] = useState('');
+  const [telefono, setTelefono] = useState('');
+  const [direccion, setDireccion] = useState('');
+  const [correo, setCorreo] = useState('');
+
+  async function crearSuscripcion() {
+    setError('');
+    if (!nombre) return setError('Nombre de sucursal requerido');
+    
+    setLoading(true);
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/subscriptions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          sucursal_nombre: nombre,
+          sucursal_telefono: telefono,
+          sucursal_direccion: direccion,
+          sucursal_correo: correo,
+          plan: 'basico',
+          provider: 'wompi'
+        })
+      });
+
+      const json = await res.json();
+      
+      if (!res.ok || !json.ok) {
+        setError(json.msg || 'Error creando suscripción');
+        setLoading(false);
+        return;
+      }
+
+      // Abrir checkout de Wompi
+      const url = json.checkout_url;
+      if (url) {
+        window.location.href = url; // Redirigir a Wompi
+      }
+    } catch (err) {
+      setError('Error de red');
+      setLoading(false);
+    }
   }
 
   return (
-    <main style={{ padding: 28 }}>
-      <h2>Contratar Glamora Suites</h2>
-      <p style={{ color: '#6b7280' }}>Completa estos datos para iniciar el proceso de contratación.</p>
+    <main style={{ padding: 40, maxWidth: 800, margin: '0 auto' }}>
+      <h1 style={{ fontSize: 36, fontWeight: 'bold', marginBottom: 8 }}>
+        Contratar Plan Básico
+      </h1>
+      <p style={{ color: '#6b7280', marginBottom: 32 }}>
+        Completa los datos de tu sucursal para continuar con el pago.
+      </p>
 
-      <form onSubmit={handleSubmit} style={{ marginTop: 18, display: 'grid', gap: 12, maxWidth: 560 }}>
-        <input placeholder="Nombre del salón" value={empresa} onChange={e => setEmpresa(e.target.value)} style={{ padding: 10 }} />
-        <input placeholder="Correo de contacto" value={correo} onChange={e => setCorreo(e.target.value)} style={{ padding: 10 }} />
-        <input placeholder="Teléfono" value={telefono} onChange={e => setTelefono(e.target.value)} style={{ padding: 10 }} />
-        <button style={{ padding: 10, background: '#111827', color: '#fff', borderRadius: 6 }}>Pagar y activar servicio</button>
-      </form>
+      <div style={{ background: '#fff', padding: 32, borderRadius: 16, boxShadow: '0 4px 6px rgba(0,0,0,0.07)' }}>
+        <div style={{ marginBottom: 20 }}>
+          <label style={{ display: 'block', marginBottom: 8, fontWeight: 600 }}>
+            Nombre de la Sucursal *
+          </label>
+          <input
+            value={nombre}
+            onChange={e => setNombre(e.target.value)}
+            placeholder="Ej: Salón Merliot"
+            style={{ width: '100%', padding: 12, fontSize: 16, borderRadius: 8, border: '1px solid #d1d5db' }}
+          />
+        </div>
 
-      {msg && <p style={{ marginTop: 12, color: '#059669' }}>{msg}</p>}
+        <div style={{ marginBottom: 20 }}>
+          <label style={{ display: 'block', marginBottom: 8, fontWeight: 600 }}>
+            Teléfono
+          </label>
+          <input
+            value={telefono}
+            onChange={e => setTelefono(e.target.value)}
+            placeholder="Ej: 7777-7777"
+            style={{ width: '100%', padding: 12, fontSize: 16, borderRadius: 8, border: '1px solid #d1d5db' }}
+          />
+        </div>
+
+        <div style={{ marginBottom: 20 }}>
+          <label style={{ display: 'block', marginBottom: 8, fontWeight: 600 }}>
+            Dirección
+          </label>
+          <input
+            value={direccion}
+            onChange={e => setDireccion(e.target.value)}
+            placeholder="Ej: Centro Comercial Merliot, Local 23"
+            style={{ width: '100%', padding: 12, fontSize: 16, borderRadius: 8, border: '1px solid #d1d5db' }}
+          />
+        </div>
+
+        <div style={{ marginBottom: 24 }}>
+          <label style={{ display: 'block', marginBottom: 8, fontWeight: 600 }}>
+            Correo Electrónico
+          </label>
+          <input
+            type="email"
+            value={correo}
+            onChange={e => setCorreo(e.target.value)}
+            placeholder="Ej: salon@ejemplo.com"
+            style={{ width: '100%', padding: 12, fontSize: 16, borderRadius: 8, border: '1px solid #d1d5db' }}
+          />
+        </div>
+
+        {error && (
+          <div style={{ background: '#fee2e2', color: '#dc2626', padding: 12, borderRadius: 8, marginBottom: 20 }}>
+            {error}
+          </div>
+        )}
+
+        <div style={{ 
+          background: '#f0fdf4', 
+          border: '2px solid #10b981',
+          padding: 20, 
+          borderRadius: 12,
+          marginBottom: 24
+        }}>
+          <h3 style={{ fontSize: 18, fontWeight: 600, marginBottom: 8 }}>Resumen del Plan</h3>
+          <p style={{ fontSize: 32, fontWeight: 'bold', color: '#10b981' }}>
+            $40.00 <span style={{ fontSize: 16, color: '#6b7280' }}>/mes</span>
+          </p>
+          <p style={{ color: '#6b7280', fontSize: 14 }}>
+            ✅ Acceso completo a todos los módulos<br/>
+            ✅ 1 usuario incluido<br/>
+            ✅ Soporte técnico
+          </p>
+        </div>
+
+        <button
+          onClick={crearSuscripcion}
+          disabled={loading}
+          style={{
+            width: '100%',
+            padding: '16px',
+            background: loading ? '#9ca3af' : '#10b981',
+            color: '#fff',
+            fontSize: 18,
+            fontWeight: 600,
+            borderRadius: 12,
+            border: 'none',
+            cursor: loading ? 'not-allowed' : 'pointer'
+          }}
+        >
+          {loading ? 'Procesando...' : '💳 Proceder al Pago'}
+        </button>
+      </div>
     </main>
   );
 }
