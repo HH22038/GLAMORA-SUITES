@@ -3,6 +3,8 @@ import { AuthProvider } from "./providers/AuthProvider";
 import { SubscriptionProvider } from "./providers/SubscriptionProvider";
 import Header from "./components/Header";
 
+
+
 export const metadata = {
   title: "Glamora Suites",
   description: "Sistema para salones de belleza | Glamora Suites",

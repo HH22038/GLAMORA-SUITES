@@ -12,7 +12,7 @@ interface ProtectedRouteProps {
 export default function ProtectedRoute({ children, requireSubscription = false }: ProtectedRouteProps) {
   const router = useRouter();
   const { user, token, loading: authLoading } = useAuth();
-  const { tieneSuscripcion, loading: subLoading } = useSubscription();
+  const { blocked, loading: subLoading } = useSubscription();
 
   useEffect(() => {
     if (authLoading || subLoading) return;
@@ -22,19 +22,20 @@ export default function ProtectedRoute({ children, requireSubscription = false }
       return;
     }
 
-    if (requireSubscription && !tieneSuscripcion) {
-      router.push('/sin-suscripcion');
+    if (requireSubscription && blocked) {
+      router.push('/suscripcion-bloqueada');
       return;
     }
-  }, [user, token, tieneSuscripcion, authLoading, subLoading, requireSubscription, router]);
+
+  }, [user, token, blocked, authLoading, subLoading, requireSubscription, router]);
 
   if (authLoading || subLoading) {
     return (
-      <div style={{ 
-        display: 'flex', 
-        justifyContent: 'center', 
-        alignItems: 'center', 
-        minHeight: '100vh' 
+      <div style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        minHeight: '100vh'
       }}>
         <div style={{ textAlign: 'center' }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>💅</div>
@@ -45,7 +46,7 @@ export default function ProtectedRoute({ children, requireSubscription = false }
   }
 
   if (!user || !token) return null;
-  if (requireSubscription && !tieneSuscripcion) return null;
+  if (requireSubscription && blocked) return null;
 
   return <>{children}</>;
 }

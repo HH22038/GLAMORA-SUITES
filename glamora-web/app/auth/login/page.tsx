@@ -1,4 +1,146 @@
-'use client';
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+
+export default function LoginPage() {
+  return (
+    <div className="relative min-h-screen flex items-center justify-center">
+
+      {/* Imagen fondo */}
+      <Image
+        src="/Login-unsplash.jpg"
+        alt="Background"
+        fill
+        className="object-cover"
+        priority
+      />
+
+      {/* Overlay oscuro glam */}
+      <div className="absolute inset-0 bg-gradient-to-br from-black/70 via-rose-900/70 to-pink-700/60" />
+
+      {/* Card */}
+      <div className="relative z-10 bg-white/90 backdrop-blur-md p-10 rounded-3xl shadow-2xl w-[380px]">
+        <h2 className="text-2xl font-bold text-center text-rose-500">
+          Iniciar Sesión
+        </h2>
+
+        <form className="mt-6 space-y-4">
+          <input className="w-full p-3 border rounded-xl" placeholder="Correo" />
+          <input className="w-full p-3 border rounded-xl" placeholder="Contraseña" type="password" />
+
+          <button className="w-full bg-rose-500 text-white py-3 rounded-xl">
+            Entrar
+          </button>
+        </form>
+
+        <p className="text-sm text-center mt-4">
+          ¿No tienes cuenta? <Link href="/auth/register" className="text-rose-500">Crear cuenta</Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/*'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -140,4 +282,4 @@ export default function LoginPage() {
       </form>
     </main>
   );
-}
+}*/

@@ -1,14 +1,8 @@
-:root {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue";
-}
-html,body,#__next {
-  height: 100%;
-}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tu tipografía base */
 body {
-  font-family: var(--font-sans);
-  margin: 0;
-  padding: 0;
-  background: #fafafa;
-  color: #111827;
+  @apply bg-glamora-soft text-glamora-dark;
 }
-a { color: #111827; text-decoration: none; }

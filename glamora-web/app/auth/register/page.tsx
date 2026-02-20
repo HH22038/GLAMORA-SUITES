@@ -1,4 +1,186 @@
-'use client';
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+
+export default function RegisterPage() {
+  return (
+    <div className="relative min-h-screen flex items-center justify-center">
+
+      <Image
+        src="/Register-unsplash.jpg"
+        alt="Background"
+        fill
+        className="object-cover"
+        priority
+      />
+
+      <div className="absolute inset-0 bg-gradient-to-br from-black/70 via-rose-900/70 to-pink-700/60" />
+
+      <div className="relative z-10 bg-white/90 backdrop-blur-md p-10 rounded-3xl shadow-2xl w-[420px]">
+        <h2 className="text-2xl font-bold text-center text-rose-500">
+          Crear Cuenta
+        </h2>
+
+        <form className="mt-6 space-y-4">
+          <input className="w-full p-3 border rounded-xl" placeholder="Nombre negocio" />
+          <input className="w-full p-3 border rounded-xl" placeholder="Correo" />
+          <input className="w-full p-3 border rounded-xl" placeholder="Contraseña" type="password" />
+
+          <button className="w-full bg-rose-500 text-white py-3 rounded-xl">
+            Registrarme
+          </button>
+        </form>
+
+        <p className="text-sm text-center mt-4">
+          ¿Ya tienes cuenta? <Link href="/auth/login" className="text-rose-500">Login</Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/*'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { registerRequest } from '../../lib/auth';
@@ -67,4 +249,4 @@ export default function RegisterPage() {
       </form>
     </main>
   );
-}
+} */

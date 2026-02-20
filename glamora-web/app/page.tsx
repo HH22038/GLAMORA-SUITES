@@ -1,65 +1,133 @@
-import Image from "next/image";
+"use client";
+
+import Link from "next/link";
+import Image from "next/image"; // ← IMPORTANTE PARA OPTIMIZAR IMAGEN
+import { motion } from "framer-motion";
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div className="min-h-screen bg-gradient-to-br from-rose-50 via-white to-pink-100 text-gray-800">
+      
+      {/* NAVBAR */}
+      <header className="flex justify-between items-center px-10 py-6 bg-white/70 backdrop-blur-md border-b border-rose-100">
+        <h1 className="text-2xl font-bold tracking-wide text-rose-500">
+          GLAMORA <span className="text-gray-800">SUITES</span>
+        </h1>
+
+        <nav className="flex gap-8 text-sm font-medium">
+          <Link href="/auth/login" className="hover:text-rose-500 transition">Login</Link>
+          <Link
+            href="/auth/register"
+            className="px-5 py-2 rounded-full bg-rose-500 text-white hover:bg-rose-600 transition shadow"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            Register
+          </Link>
+        </nav>
+      </header>
+
+      {/* HERO */}
+      <section className="grid md:grid-cols-2 gap-10 items-center px-10 md:px-20 py-20">
+        
+        {/* TEXTO IZQUIERDA */}
+        <div>
+          <motion.h2
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7 }}
+            className="text-5xl font-bold leading-tight"
           >
-            Documentation
-          </a>
+            Eleva tu salón
+            <span className="block text-rose-500">sin complicaciones</span>
+          </motion.h2>
+
+          <motion.p
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="mt-6 text-lg text-gray-600 max-w-xl"
+          >
+            Gestiona citas, clientes, ingresos y sucursales desde una sola plataforma moderna.
+            Diseñado para negocios de belleza que quieren crecer con tecnología.
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
+            className="flex gap-4 mt-8"
+          >
+            <Link
+              href="/auth/register"
+              className="px-8 py-4 rounded-xl bg-rose-500 text-white font-semibold hover:bg-rose-600 transition shadow-lg"
+            >
+              Crear mi negocio
+            </Link>
+
+            <Link
+              href="/auth/login"
+              className="px-8 py-4 rounded-xl border border-gray-300 hover:border-rose-400 hover:text-rose-500 transition"
+            >
+              Iniciar sesión
+            </Link>
+          </motion.div>
         </div>
-      </main>
+
+        {/* IMAGEN DERECHA */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.7 }}
+          className="relative h-[500px] rounded-3xl overflow-hidden shadow-2xl border border-rose-100"
+        >
+          {/* ===== SE INSERTA LA IMAGEN ===== */}
+          <Image
+            src="/oliver-johnson-landing-unsplash.jpg"
+            alt="Salon Glamora"
+            fill
+            className="object-cover"
+            priority
+          />
+
+          {/* Overlay rosado elegante */}
+          <div className="absolute inset-0 bg-gradient-to-tr from-rose-500/30 to-transparent" />
+        </motion.div>
+      </section>
+
+      {/* FEATURES */}
+      <section className="px-10 md:px-20 pb-24 grid md:grid-cols-3 gap-8">
+        {features.map((f, i) => (
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.15 }}
+            className="bg-white p-8 rounded-2xl shadow-lg border border-rose-100 hover:shadow-xl transition"
+          >
+            <h3 className="text-xl font-semibold text-rose-500 mb-3">{f.title}</h3>
+            <p className="text-gray-600">{f.desc}</p>
+          </motion.div>
+        ))}
+      </section>
+
+      {/* FOOTER */}
+      <footer className="text-center pb-10 text-sm text-gray-500">
+        © {new Date().getFullYear()} Glamora Suites · Plataforma profesional para salones de belleza
+      </footer>
     </div>
   );
 }
+
+const features = [
+  {
+    title: "Agenda Inteligente",
+    desc: "Control total de citas, recordatorios automáticos y disponibilidad en tiempo real."
+  },
+  {
+    title: "Clientes Fidelizados",
+    desc: "Historial de servicios, preferencias y seguimiento personalizado."
+  },
+  {
+    title: "Reportes y Finanzas",
+    desc: "Visualiza ingresos, servicios más vendidos y rendimiento del negocio."
+  }
+];
