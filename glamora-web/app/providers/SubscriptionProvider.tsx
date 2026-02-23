@@ -1,105 +1,116 @@
 'use client';
-import React, { createContext, useContext, useState, useEffect } from 'react';
+
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useAuth } from './AuthProvider';
 
-interface Suscripcion {
-  id: number;
-  sucursal_nombre: string;
-  sucursal_id?: number;
-  status: string;
-  plan: string;
-  paid_at: string;
-}
-
-interface SubscriptionContextType {
+type SubscriptionContextType = {
   tieneSuscripcion: boolean;
-  suscripciones: Suscripcion[];
-  loading: boolean;
   blocked: boolean;
-  subscriptionWarning: boolean;
-  verificarSuscripcion: () => Promise<void>;
-}
+  loading: boolean;
+  refresh: () => Promise<void>;
+};
 
-const SubscriptionContext = createContext<SubscriptionContextType>({
-  tieneSuscripcion: false,
-  suscripciones: [],
-  loading: true,
-  blocked: false,
-  subscriptionWarning: false,
-  verificarSuscripcion: async () => {},
-});
+const SubscriptionContext = createContext<SubscriptionContextType | undefined>(undefined);
 
 export function SubscriptionProvider({ children }: { children: React.ReactNode }) {
-  const { token, user } = useAuth();
-  const [tieneSuscripcion, setTieneSuscripcion] = useState(false);
-  const [suscripciones, setSuscripciones] = useState<Suscripcion[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [blocked, setBlocked] = useState(false);
-  const [subscriptionWarning, setSubscriptionWarning] = useState(false);
+  const { token } = useAuth();
 
-  const verificarSuscripcion = async () => {
-    if (!token || !user) {
-      setTieneSuscripcion(false);
-      setSuscripciones([]);
-      setBlocked(false);
-      setLoading(false);
-      return;
-    }
+  const [tieneSuscripcion, setTieneSuscripcion] = useState<boolean>(false);
+  const [blocked, setBlocked] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(true);
 
-    try {
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/subscriptions/status`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
-      );
-
-      if (res.status === 403) {
-        const data = await res.json();
-
-        if (data.blocked) {
-          setBlocked(true);
-          setTieneSuscripcion(false);
-          setSuscripciones([]);
-        }
-
+  /**
+   * 🔎 VERIFICAR SUSCRIPCIÓN AUTOMÁTICAMENTE
+   * (cuando el usuario hace login)
+   */
+  useEffect(() => {
+    const verificar = async () => {
+      if (!token) {
+        setTieneSuscripcion(false);
+        setBlocked(false);
+        setLoading(false);
         return;
       }
 
+      try {
+        const res = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/subscriptions/me`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        // 403 = usuario sin suscripción (esto es NORMAL)
+        if (res.status === 403) {
+          setTieneSuscripcion(false);
+          setBlocked(false);
+          setLoading(false);
+          return;
+        }
+
+        if (res.ok) {
+          setTieneSuscripcion(true);
+          setBlocked(false);
+          setLoading(false);
+          return;
+        }
+
+        setTieneSuscripcion(false);
+        setBlocked(false);
+        setLoading(false);
+      } catch (err) {
+        console.error('Error verificando suscripción:', err);
+        setTieneSuscripcion(false);
+        setBlocked(false);
+        setLoading(false);
+      }
+    };
+
+    verificar();
+  }, [token]); // ✅ YA NO MARCA ROJO
+
+  /**
+   * 🔄 REFRESH MANUAL
+   * (cuando regresa de Wompi)
+   */
+  const refresh = async () => {
+    if (!token) return;
+
+    setLoading(true);
+
+    try {
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/subscriptions/me`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
       if (res.ok) {
-        const data = await res.json();
-        setTieneSuscripcion(data.tieneSuscripcion || false);
-        setSuscripciones(data.suscripciones || []);
+        setTieneSuscripcion(true);
         setBlocked(false);
       } else {
         setTieneSuscripcion(false);
-        setSuscripciones([]);
+        setBlocked(false);
       }
-
-    } catch (error) {
-      console.error('Error verificando suscripción:', error);
-      setTieneSuscripcion(false);
-      setSuscripciones([]);
-    } finally {
-      setLoading(false);
+    } catch (err) {
+      console.error('Error refrescando:', err);
     }
-  };
 
-  useEffect(() => {
-    verificarSuscripcion();
-  }, [token, user]);
+    setLoading(false);
+  };
 
   return (
     <SubscriptionContext.Provider
       value={{
         tieneSuscripcion,
-        suscripciones,
-        loading,
         blocked,
-        subscriptionWarning,
-        verificarSuscripcion
+        loading,
+        refresh,
       }}
     >
       {children}
@@ -108,5 +119,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
 }
 
 export function useSubscription() {
-  return useContext(SubscriptionContext);
+  const ctx = useContext(SubscriptionContext);
+  if (!ctx) throw new Error('useSubscription debe usarse dentro de SubscriptionProvider');
+  return ctx;
 }

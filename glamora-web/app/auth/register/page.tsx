@@ -2,30 +2,56 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
+import { API } from "@/app/lib/api";
+import { useRouter } from "next/navigation";
 
 export default function RegisterPage() {
+  const router = useRouter();
+
+  const [nombre, setNombre] = useState("");
+  const [correo, setCorreo] = useState("");
+  const [password, setPassword] = useState("");
+  const [msg, setMsg] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const res = await API.post("/api/auth/register", {
+      nombre,
+      correo,   // 👈 EXACTO como backend
+      password,
+    });
+
+    if (!res.ok) {
+      setMsg(res.data.msg);
+      return;
+    }
+
+    setMsg("Empresa creada correctamente");
+    setTimeout(() => router.push("/auth/login"), 1000);
+  };
+
   return (
     <div className="relative min-h-screen flex items-center justify-center">
+      <Image src="/Register-unsplash.jpg" alt="bg" fill className="object-cover" priority />
+      <div className="absolute inset-0 bg-black/40" />
 
-      <Image
-        src="/Register-unsplash.jpg"
-        alt="Background"
-        fill
-        className="object-cover"
-        priority
-      />
+      <div className="relative z-10 bg-white/90 p-10 rounded-3xl shadow-xl w-[420px]">
+        <h2 className="text-2xl font-bold text-center text-rose-500">Crear Cuenta</h2>
 
-      <div className="absolute inset-0 bg-gradient-to-br from-black/70 via-rose-900/70 to-pink-700/60" />
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <input className="w-full p-3 border rounded-xl" placeholder="Nombre negocio"
+            value={nombre} onChange={(e) => setNombre(e.target.value)} />
 
-      <div className="relative z-10 bg-white/90 backdrop-blur-md p-10 rounded-3xl shadow-2xl w-[420px]">
-        <h2 className="text-2xl font-bold text-center text-rose-500">
-          Crear Cuenta
-        </h2>
+          <input className="w-full p-3 border rounded-xl" placeholder="Correo"
+            value={correo} onChange={(e) => setCorreo(e.target.value)} />
 
-        <form className="mt-6 space-y-4">
-          <input className="w-full p-3 border rounded-xl" placeholder="Nombre negocio" />
-          <input className="w-full p-3 border rounded-xl" placeholder="Correo" />
-          <input className="w-full p-3 border rounded-xl" placeholder="Contraseña" type="password" />
+          <input className="w-full p-3 border rounded-xl" placeholder="Contraseña"
+            type="password" value={password}
+            onChange={(e) => setPassword(e.target.value)} />
+
+          {msg && <p className="text-center text-sm">{msg}</p>}
 
           <button className="w-full bg-rose-500 text-white py-3 rounded-xl">
             Registrarme
@@ -39,10 +65,6 @@ export default function RegisterPage() {
     </div>
   );
 }
-
-
-
-
 
 
 

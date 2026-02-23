@@ -1,7 +1,7 @@
 'use client';
 import React, { useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { useAuth } from '@/providers/AuthProvider';
+import { useAuth } from '@/app/providers/AuthProvider'; // ✅ ESTE ES EL CORRECTO
 
 export default function ContratarPlanPage() {
   const router = useRouter();
