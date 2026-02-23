@@ -16,13 +16,10 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
   const { token } = useAuth();
 
   const [tieneSuscripcion, setTieneSuscripcion] = useState<boolean>(false);
-  const [blocked, setBlocked] = useState<boolean>(false);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [blocked, setBlocked]                   = useState<boolean>(false);
+  const [loading, setLoading]                   = useState<boolean>(true);
 
-  /**
-   * 🔎 VERIFICAR SUSCRIPCIÓN AUTOMÁTICAMENTE
-   * (cuando el usuario hace login)
-   */
+  // ✅ Se ejecuta cuando el token cambia (login / logout)
   useEffect(() => {
     const verificar = async () => {
       if (!token) {
@@ -35,28 +32,34 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
       try {
         const res = await fetch(
           `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/subscriptions/me`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
+          { headers: { Authorization: `Bearer ${token}` } }
         );
 
-        // 403 = usuario sin suscripción (esto es NORMAL)
         if (res.status === 403) {
+          // Sin suscripción activa → predashboard (NORMAL)
           setTieneSuscripcion(false);
           setBlocked(false);
           setLoading(false);
           return;
         }
 
+        if (res.status === 402) {
+          // Suscripción vencida → bloquear
+          setTieneSuscripcion(false);
+          setBlocked(true);
+          setLoading(false);
+          return;
+        }
+
         if (res.ok) {
+          // Suscripción activa y pagada → dashboard
           setTieneSuscripcion(true);
           setBlocked(false);
           setLoading(false);
           return;
         }
 
+        // Cualquier otro error
         setTieneSuscripcion(false);
         setBlocked(false);
         setLoading(false);
@@ -69,13 +72,10 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
     };
 
     verificar();
-  }, [token]); // ✅ YA NO MARCA ROJO
+  }, [token]); // ✅ Sin warnings, sin errores rojos
 
-  /**
-   * 🔄 REFRESH MANUAL
-   * (cuando regresa de Wompi)
-   */
-  const refresh = async () => {
+  // ✅ refresh() — se llama manualmente al volver de Wompi
+  const refresh = async (): Promise<void> => {
     if (!token) return;
 
     setLoading(true);
@@ -83,36 +83,30 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
     try {
       const res = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/subscriptions/me`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
+        { headers: { Authorization: `Bearer ${token}` } }
       );
 
       if (res.ok) {
         setTieneSuscripcion(true);
         setBlocked(false);
+      } else if (res.status === 402) {
+        setTieneSuscripcion(false);
+        setBlocked(true);
       } else {
         setTieneSuscripcion(false);
         setBlocked(false);
       }
     } catch (err) {
-      console.error('Error refrescando:', err);
+      console.error('Error en refresh:', err);
+      setTieneSuscripcion(false);
+      setBlocked(false);
     }
 
     setLoading(false);
   };
 
   return (
-    <SubscriptionContext.Provider
-      value={{
-        tieneSuscripcion,
-        blocked,
-        loading,
-        refresh,
-      }}
-    >
+    <SubscriptionContext.Provider value={{ tieneSuscripcion, blocked, loading, refresh }}>
       {children}
     </SubscriptionContext.Provider>
   );

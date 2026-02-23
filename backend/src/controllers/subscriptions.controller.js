@@ -265,11 +265,12 @@ const listarSuscripciones = async (req, res) => {
 ====================================================== */
 const redirectSuccess = async (req, res) => {
   try {
-    // Puedes personalizar esto luego
-    return res.redirect('http://localhost:3001/dashboard');
+    // Wompi llega aquí → mandamos al frontend /redirect
+    // El frontend llama refresh() y verifica si el pago fue aprobado
+    return res.redirect('http://localhost:3001/redirect');
   } catch (error) {
     console.error('Error redirectSuccess:', error);
-    return res.redirect('http://localhost:3001/login');
+    return res.redirect('http://localhost:3001/redirect');
   }
 };
 

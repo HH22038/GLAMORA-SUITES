@@ -16,9 +16,8 @@ export default function ProtectedRoute({
 }: ProtectedRouteProps) {
   const router = useRouter();
   const { user, token, loading: authLoading } = useAuth();
-  const { blocked, loading: subLoading } = useSubscription();
+  const { tieneSuscripcion, blocked, loading: subLoading } = useSubscription();
 
-  // 👇 evita que el redirect corra 2 veces (StrictMode)
   const alreadyChecked = useRef(false);
 
   useEffect(() => {
@@ -27,39 +26,39 @@ export default function ProtectedRoute({
 
     alreadyChecked.current = true;
 
-    // ❌ No autenticado → login
+    // No autenticado → login
     if (!user || !token) {
-      router.replace('/auth/login'); // ⚠️ replace, NO push
+      router.replace('/auth/login');
       return;
     }
 
-    // ❌ Suscripción bloqueada
+    // Suscripción bloqueada (pago vencido) → pantalla de bloqueo
     if (requireSubscription && blocked) {
-      router.replace('/suscripcion-bloqueada'); // ⚠️ replace
+      router.replace('/suscripcion-bloqueada');
       return;
     }
-  }, [user, token, blocked, authLoading, subLoading, requireSubscription, router]);
 
-  // ⏳ Mientras valida sesión
+    // Requiere suscripción pero no tiene → predashboard a pagar
+    if (requireSubscription && !tieneSuscripcion) {
+      router.replace('/pre-dashboard');
+      return;
+    }
+  }, [user, token, blocked, tieneSuscripcion, authLoading, subLoading, requireSubscription, router]);
+
+  // Cargando sesión
   if (authLoading || subLoading) {
     return (
-      <div style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        minHeight: '100vh'
-      }}>
-        <div style={{ textAlign: 'center' }}>
+      <div style={{ display:'flex', justifyContent:'center', alignItems:'center', minHeight:'100vh', background:'#030712' }}>
+        <div style={{ textAlign:'center' }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>💅</div>
-          <p style={{ color: '#6b7280', fontSize: 18 }}>Cargando Glamora...</p>
+          <p style={{ color:'#9ca3af', fontSize: 18 }}>Cargando Glamora...</p>
         </div>
       </div>
     );
   }
 
-  // 🚫 No renderizar nada si no cumple (evita parpadeos)
   if (!user || !token) return null;
-  if (requireSubscription && blocked) return null;
+  if (requireSubscription && (blocked || !tieneSuscripcion)) return null;
 
   return <>{children}</>;
 }

@@ -1,7 +1,6 @@
 import "./globals.css";
 import { AuthProvider } from "@/app/providers/AuthProvider";
 import { SubscriptionProvider } from "@/app/providers/SubscriptionProvider";
-import Header from "@/app/components/Header";
 
 export const metadata = {
   title: "Glamora Suites",
@@ -18,13 +17,10 @@ export default function RootLayout({
       <body>
         <AuthProvider>
           <SubscriptionProvider>
-            <Header />
-            <main>{children}</main>
+            {children}
           </SubscriptionProvider>
         </AuthProvider>
       </body>
     </html>
   );
 }
-
-
