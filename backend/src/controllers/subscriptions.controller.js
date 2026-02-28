@@ -4,6 +4,8 @@ const SubscriptionsModel = require('../models/subscriptions.model');
 const { createWompiCheckout } = require('../services/payment.service');
 const db = require('../config/db');
 
+const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3001';
+
 /* ======================================================
    🧾 CREAR SUSCRIPCIÓN
 ====================================================== */
@@ -12,7 +14,7 @@ const crearSuscripcion = async (req, res) => {
     const usuario_id = req.usuario?.id || req.body.usuario_id;
 
     if (!usuario_id) {
-      return res.status(400).json({ ok: false, msg: "usuario_id requerido" });
+      return res.status(400).json({ ok: false, msg: 'usuario_id requerido' });
     }
 
     const {
@@ -24,23 +26,21 @@ const crearSuscripcion = async (req, res) => {
     } = req.body;
 
     if (!sucursal_nombre) {
-      return res.status(400).json({ ok: false, msg: "sucursal_nombre requerido" });
+      return res.status(400).json({ ok: false, msg: 'sucursal_nombre requerido' });
     }
 
-    // Obtener datos reales del usuario
     const userQuery = await db.query(
       'SELECT nombre, email FROM usuarios WHERE id = $1',
       [usuario_id]
     );
 
     if (userQuery.rows.length === 0) {
-      return res.status(404).json({ ok: false, msg: "Usuario no encontrado" });
+      return res.status(404).json({ ok: false, msg: 'Usuario no encontrado' });
     }
 
-    const user = userQuery.rows[0];
+    const user  = userQuery.rows[0];
     const price = 40.00;
 
-    // Crear suscripción en estado pending
     const sub = await SubscriptionsModel.crear({
       usuario_id,
       sucursal_nombre,
@@ -52,25 +52,21 @@ const crearSuscripcion = async (req, res) => {
       provider: 'wompi'
     });
 
-    // Crear checkout en Wompi
     const checkout = await createWompiCheckout({
       subscriptionId: sub.id,
-      amount: price,
-      customerEmail: user.email,
-      customerName: user.nombre
+      amount:         price,
+      customerEmail:  user.email,
+      customerName:   user.nombre
     });
 
-    // Guardar session id
     await db.query(
-      `UPDATE suscripciones 
-       SET provider_session_id = $1 
-       WHERE id = $2`,
+      `UPDATE suscripciones SET provider_session_id = $1 WHERE id = $2`,
       [checkout.session_id, sub.id]
     );
 
     res.json({
-      ok: true,
-      sub: { ...sub, provider_session_id: checkout.session_id },
+      ok:           true,
+      sub:          { ...sub, provider_session_id: checkout.session_id },
       checkout_url: checkout.checkout_url
     });
 
@@ -80,7 +76,6 @@ const crearSuscripcion = async (req, res) => {
   }
 };
 
-
 /* ======================================================
    📩 WEBHOOK Wompi
 ====================================================== */
@@ -89,20 +84,16 @@ const webhookPago = async (req, res) => {
     console.log('📩 Webhook recibido:', JSON.stringify(req.body, null, 2));
 
     const body = req.body;
-
-    let reference, status, monto;
+    let reference, status;
 
     if (body.EnlacePago?.IdentificadorEnlaceComercio) {
       reference = body.EnlacePago.IdentificadorEnlaceComercio;
-      status = body.ResultadoTransaccion;
-      monto = parseFloat(body.Monto);
+      status    = body.ResultadoTransaccion;
     } else {
       return res.json({ ok: true });
     }
 
-    if (!reference) {
-      return res.json({ ok: true });
-    }
+    if (!reference) return res.json({ ok: true });
 
     const sub = await SubscriptionsModel.obtenerPorId(parseInt(reference));
 
@@ -113,29 +104,18 @@ const webhookPago = async (req, res) => {
     const estadosAprobados = ['ExitosaAprobada', 'APPROVED', 'APROBADA'];
 
     if (estadosAprobados.includes(status)) {
-
-      // 🔥 ACTIVAR SUSCRIPCIÓN POR 30 DÍAS
       await db.query(
-        `UPDATE suscripciones 
-         SET 
-           status = 'paid',
-           paid_at = NOW(),
-           next_billing_date = NOW() + INTERVAL '30 days'
+        `UPDATE suscripciones
+         SET status = 'paid', paid_at = NOW(), next_billing_date = NOW() + INTERVAL '30 days'
          WHERE id = $1`,
         [sub.id]
       );
-
-      console.log('✅ Pago aprobado - Suscripción activada por 30 días:', sub.id);
-
+      console.log('✅ Pago aprobado — suscripción activada:', sub.id);
     } else {
-
       await db.query(
-        `UPDATE suscripciones 
-         SET status = 'failed'
-         WHERE id = $1`,
+        `UPDATE suscripciones SET status = 'failed' WHERE id = $1`,
         [sub.id]
       );
-
       console.log('❌ Pago rechazado');
     }
 
@@ -147,9 +127,8 @@ const webhookPago = async (req, res) => {
   }
 };
 
-
 /* ======================================================
-   📊 ESTADO DE SUSCRIPCIÓN
+   📊 ESTADO DE SUSCRIPCIÓN — /me y /status
 ====================================================== */
 const obtenerEstadoSuscripcion = async (req, res) => {
   try {
@@ -162,74 +141,60 @@ const obtenerEstadoSuscripcion = async (req, res) => {
     const result = await db.query(
       `SELECT * FROM suscripciones
        WHERE usuario_id = $1
-       ORDER BY paid_at DESC
+       ORDER BY paid_at DESC NULLS LAST, created_at DESC
        LIMIT 1`,
       [usuario_id]
     );
 
+    // Sin suscripción → 403 (el frontend lo interpreta como "sin suscripción", NO es error)
     if (result.rows.length === 0) {
-      return res.json({
-        ok: true,
-        tieneSuscripcion: false,
-        suscripciones: []
-      });
+      return res.status(403).json({ ok: false, tieneSuscripcion: false, msg: 'Sin suscripción' });
     }
 
     const sub = result.rows[0];
 
-    if (!sub.next_billing_date) {
-      return res.json({
-        ok: true,
-        tieneSuscripcion: true,
-        suscripciones: [sub]
-      });
+    // Suscripción pagada sin fecha de vencimiento → activa
+    if (sub.status === 'paid' && !sub.next_billing_date) {
+      return res.json({ ok: true, tieneSuscripcion: true, suscripcion: sub });
     }
 
-    const now = new Date();
-    const billingDate = new Date(sub.next_billing_date);
+    // Suscripción pendiente o fallida → 403
+    if (sub.status === 'pending' || sub.status === 'failed') {
+      return res.status(403).json({ ok: false, tieneSuscripcion: false, msg: 'Pago pendiente o fallido' });
+    }
 
-    const graceDate = new Date(billingDate);
+    if (!sub.next_billing_date) {
+      return res.json({ ok: true, tieneSuscripcion: true, suscripcion: sub });
+    }
+
+    const now         = new Date();
+    const billingDate = new Date(sub.next_billing_date);
+    const graceDate   = new Date(billingDate);
     graceDate.setDate(graceDate.getDate() + 1);
 
-    // 🟢 Activa normal
+    // 🟢 Activa y dentro de fecha
     if (now <= billingDate) {
-      return res.json({
-        ok: true,
-        tieneSuscripcion: true,
-        suscripciones: [sub]
-      });
+      return res.json({ ok: true, tieneSuscripcion: true, suscripcion: sub });
     }
 
     // 🟡 Día de gracia
     if (now > billingDate && now <= graceDate) {
-      return res.json({
-        ok: true,
-        tieneSuscripcion: true,
-        suscripciones: [sub],
-        warning: true
-      });
+      return res.json({ ok: true, tieneSuscripcion: true, suscripcion: sub, warning: true });
     }
 
-    // 🔴 Expirada
+    // 🔴 Vencida → marcar y bloquear con 402
     await db.query(
-      `UPDATE suscripciones
-       SET status = 'expired'
-       WHERE id = $1`,
+      `UPDATE suscripciones SET status = 'expired' WHERE id = $1`,
       [sub.id]
     );
 
-    return res.status(403).json({
-      ok: false,
-      blocked: true,
-      reason: 'expired'
-    });
+    return res.status(402).json({ ok: false, blocked: true, reason: 'expired' });
 
   } catch (error) {
     console.error('Error obtenerEstadoSuscripcion:', error);
     res.status(500).json({ ok: false, msg: 'Error del servidor' });
   }
 };
-
 
 /* ======================================================
    📋 LISTAR SUSCRIPCIONES
@@ -243,16 +208,11 @@ const listarSuscripciones = async (req, res) => {
     }
 
     const result = await db.query(
-      `SELECT * FROM suscripciones 
-       WHERE usuario_id = $1
-       ORDER BY created_at DESC`,
+      `SELECT * FROM suscripciones WHERE usuario_id = $1 ORDER BY created_at DESC`,
       [usuario_id]
     );
 
-    res.json({
-      ok: true,
-      suscripciones: result.rows
-    });
+    res.json({ ok: true, suscripciones: result.rows });
 
   } catch (error) {
     console.error('Error listarSuscripciones:', error);
@@ -261,25 +221,25 @@ const listarSuscripciones = async (req, res) => {
 };
 
 /* ======================================================
-   🔁 REDIRECCIÓN DESPUÉS DE PAGO EXITOSO
+   🔁 REDIRECCIÓN POST-PAGO
+   Wompi llega aquí → mandamos al /redirect del frontend
 ====================================================== */
 const redirectSuccess = async (req, res) => {
   try {
-    // Wompi llega aquí → mandamos al frontend /redirect
-    // El frontend llama refresh() y verifica si el pago fue aprobado
-    return res.redirect('http://localhost:3001/redirect');
+    // El frontend /redirect llama refresh() y detecta si el pago fue exitoso
+    return res.redirect(`${FRONTEND_URL}/redirect`);
   } catch (error) {
     console.error('Error redirectSuccess:', error);
-    return res.redirect('http://localhost:3001/redirect');
+    return res.redirect(`${FRONTEND_URL}/redirect`);
   }
 };
 
 /* ======================================================
-   🔄 RENOVAR SUSCRIPCIÓN EXISTENTE
+   🔄 RENOVAR SUSCRIPCIÓN
 ====================================================== */
 const renovarSuscripcion = async (req, res) => {
   try {
-    const usuario_id = req.usuario?.id;
+    const usuario_id      = req.usuario?.id;
     const { suscripcion_id } = req.body;
 
     if (!usuario_id || !suscripcion_id) {
@@ -287,8 +247,7 @@ const renovarSuscripcion = async (req, res) => {
     }
 
     const result = await db.query(
-      `SELECT * FROM suscripciones
-       WHERE id = $1 AND usuario_id = $2`,
+      `SELECT * FROM suscripciones WHERE id = $1 AND usuario_id = $2`,
       [suscripcion_id, usuario_id]
     );
 
@@ -300,33 +259,23 @@ const renovarSuscripcion = async (req, res) => {
 
     const checkout = await createWompiCheckout({
       subscriptionId: sub.id,
-      amount: sub.price,
-      customerEmail: sub.sucursal_correo,
-      customerName: sub.sucursal_nombre
+      amount:         sub.price,
+      customerEmail:  sub.sucursal_correo,
+      customerName:   sub.sucursal_nombre
     });
 
     await db.query(
-      `UPDATE suscripciones
-       SET 
-         status = 'pending',
-         provider_session_id = $1
-       WHERE id = $2`,
+      `UPDATE suscripciones SET status = 'pending', provider_session_id = $1 WHERE id = $2`,
       [checkout.session_id, sub.id]
     );
 
-    res.json({
-      ok: true,
-      checkout_url: checkout.checkout_url
-    });
+    res.json({ ok: true, checkout_url: checkout.checkout_url });
 
   } catch (error) {
     console.error('Error renovarSuscripcion:', error);
     res.status(500).json({ ok: false });
   }
 };
-
-
-
 
 module.exports = {
   crearSuscripcion,

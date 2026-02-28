@@ -8,21 +8,22 @@ const verificarToken = require('../services/auth.middleware');
 // Crear suscripción
 router.post('/', verificarToken, subsCtrl.crearSuscripcion);
 
-// 🔥 RENOVAR SUSCRIPCIÓN
+// Renovar suscripción
 router.post('/renew', verificarToken, subsCtrl.renovarSuscripcion);
 
-// Obtener estado
+// ✅ /me — alias de /status (el frontend llama a este)
+router.get('/me', verificarToken, subsCtrl.obtenerEstadoSuscripcion);
+
+// /status — igual que /me
 router.get('/status', verificarToken, subsCtrl.obtenerEstadoSuscripcion);
 
 // Listar suscripciones del usuario
 router.get('/mis-suscripciones', verificarToken, subsCtrl.listarSuscripciones);
 
-// Webhook público (NO protegido)
+// Webhook público (NO requiere token)
 router.post('/webhook', express.json(), subsCtrl.webhookPago);
 
-// Redirección después del pago
-router.get('/redirect-success', (req, res) => {
-  res.redirect('http://localhost:3001/pre-dashboard/contratar/exito');
-});
+// ✅ Redirección post-pago Wompi → manda al /redirect del frontend
+router.get('/redirect-success', subsCtrl.redirectSuccess);
 
 module.exports = router;

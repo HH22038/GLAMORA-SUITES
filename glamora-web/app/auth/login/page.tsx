@@ -18,10 +18,8 @@ export default function LoginPage() {
     e.preventDefault();
     setError('');
     setLoading(true);
-
     try {
       await login(email, password);
-      // Siempre va al pre-dashboard — él decide si ya tiene suscripción
       router.replace('/pre-dashboard');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error al iniciar sesión');
@@ -32,55 +30,83 @@ export default function LoginPage() {
   return (
     <main style={{
       minHeight: '100vh',
-      background: '#030712',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
       padding: 20,
+      position: 'relative',
+      overflow: 'hidden',
+      fontFamily: "'Segoe UI', system-ui, sans-serif",
     }}>
-      <div style={{ width: '100%', maxWidth: 420 }}>
 
+      {/* ── IMAGEN DE FONDO ── */}
+      <div style={{
+        position: 'absolute',
+        inset: 0,
+        backgroundImage: "url('/Login-unsplash.jpg')",
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
+        zIndex: 0,
+      }}/>
+
+      {/* ── OVERLAY oscuro sobre la imagen ── */}
+      <div style={{
+        position: 'absolute',
+        inset: 0,
+        background: 'linear-gradient(135deg,rgba(10,5,30,0.72) 0%,rgba(30,10,50,0.68) 100%)',
+        backdropFilter: 'blur(2px)',
+        zIndex: 1,
+      }}/>
+
+      {/* ── CARD DE LOGIN ── */}
+      <div style={{
+        position: 'relative',
+        zIndex: 2,
+        width: '100%',
+        maxWidth: 400,
+      }}>
         {/* Logo */}
-        <div style={{ textAlign: 'center', marginBottom: 32 }}>
+        <div style={{ textAlign: 'center', marginBottom: 28 }}>
           <div style={{
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            width: 56,
-            height: 56,
-            borderRadius: 16,
-            background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
-            fontSize: 28,
-            marginBottom: 16,
-          }}>
-            💅
-          </div>
-          <h1 style={{ color: '#fff', fontSize: 26, fontWeight: 700, margin: 0 }}>
+            width: 60, height: 60,
+            borderRadius: 18,
+            background: 'linear-gradient(135deg,#ec4899,#8b5cf6)',
+            fontSize: 30,
+            marginBottom: 14,
+            boxShadow: '0 8px 28px rgba(236,72,153,0.45)',
+          }}>💅</div>
+          <h1 style={{ color: '#fff', fontSize: 26, fontWeight: 800, margin: 0 }}>
             Glamora <span style={{ color: '#ec4899' }}>Suites</span>
           </h1>
-          <p style={{ color: '#6b7280', marginTop: 6, fontSize: 14 }}>
+          <p style={{ color: 'rgba(255,255,255,0.55)', marginTop: 6, fontSize: 14 }}>
             Bienvenido de vuelta
           </p>
         </div>
 
-        {/* Card */}
+        {/* Card glass */}
         <div style={{
-          background: '#111827',
-          border: '1px solid #1f2937',
-          borderRadius: 20,
-          padding: 36,
-          boxShadow: '0 25px 50px rgba(0,0,0,0.5)',
+          background: 'rgba(15,10,35,0.65)',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+          border: '1px solid rgba(255,255,255,0.12)',
+          borderRadius: 22,
+          padding: '36px 32px',
+          boxShadow: '0 24px 60px rgba(0,0,0,0.45)',
         }}>
           <form onSubmit={handleSubmit}>
 
             {/* Error */}
             {error && (
               <div style={{
-                background: 'rgba(239,68,68,0.1)',
-                border: '1px solid rgba(239,68,68,0.3)',
-                color: '#f87171',
+                background: 'rgba(239,68,68,0.15)',
+                border: '1px solid rgba(239,68,68,0.35)',
+                color: '#fca5a5',
                 padding: '12px 16px',
-                borderRadius: 10,
+                borderRadius: 12,
                 fontSize: 14,
                 marginBottom: 20,
               }}>
@@ -90,7 +116,7 @@ export default function LoginPage() {
 
             {/* Email */}
             <div style={{ marginBottom: 18 }}>
-              <label style={{ display:'block', color:'#d1d5db', fontSize:14, fontWeight:500, marginBottom:8 }}>
+              <label style={{ display:'block', color:'rgba(255,255,255,0.75)', fontSize:13, fontWeight:600, marginBottom:8 }}>
                 Correo electrónico
               </label>
               <input
@@ -103,20 +129,21 @@ export default function LoginPage() {
                 style={{
                   width: '100%',
                   padding: '12px 16px',
-                  background: '#1f2937',
-                  border: '1px solid #374151',
-                  borderRadius: 10,
+                  background: 'rgba(255,255,255,0.08)',
+                  border: '1px solid rgba(255,255,255,0.15)',
+                  borderRadius: 12,
                   color: '#fff',
                   fontSize: 15,
                   outline: 'none',
                   boxSizing: 'border-box',
+                  transition: 'border 0.2s',
                 }}
               />
             </div>
 
             {/* Password */}
             <div style={{ marginBottom: 28 }}>
-              <label style={{ display:'block', color:'#d1d5db', fontSize:14, fontWeight:500, marginBottom:8 }}>
+              <label style={{ display:'block', color:'rgba(255,255,255,0.75)', fontSize:13, fontWeight:600, marginBottom:8 }}>
                 Contraseña
               </label>
               <input
@@ -129,9 +156,9 @@ export default function LoginPage() {
                 style={{
                   width: '100%',
                   padding: '12px 16px',
-                  background: '#1f2937',
-                  border: '1px solid #374151',
-                  borderRadius: 10,
+                  background: 'rgba(255,255,255,0.08)',
+                  border: '1px solid rgba(255,255,255,0.15)',
+                  borderRadius: 12,
                   color: '#fff',
                   fontSize: 15,
                   outline: 'none',
@@ -148,43 +175,38 @@ export default function LoginPage() {
                 width: '100%',
                 padding: '14px',
                 background: loading
-                  ? '#374151'
-                  : 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+                  ? 'rgba(255,255,255,0.10)'
+                  : 'linear-gradient(135deg,#ec4899,#8b5cf6)',
                 color: '#fff',
                 border: 'none',
-                borderRadius: 12,
+                borderRadius: 13,
                 fontSize: 16,
-                fontWeight: 600,
+                fontWeight: 700,
                 cursor: loading ? 'not-allowed' : 'pointer',
-                transition: 'opacity 0.2s',
+                boxShadow: loading ? 'none' : '0 6px 22px rgba(236,72,153,0.40)',
+                transition: 'all 0.2s',
               }}
             >
               {loading ? 'Ingresando...' : 'Iniciar Sesión'}
             </button>
           </form>
 
-          {/* Registro */}
-          <p style={{ textAlign:'center', color:'#6b7280', fontSize:14, marginTop:24, marginBottom:0 }}>
+          {/* Link registro */}
+          <p style={{ textAlign:'center', color:'rgba(255,255,255,0.45)', fontSize:13, marginTop:22, marginBottom:0 }}>
             ¿No tienes cuenta?{' '}
-            <Link href="/auth/register" style={{ color:'#ec4899', fontWeight:600, textDecoration:'none' }}>
+            <Link href="/auth/register" style={{ color:'#ec4899', fontWeight:700, textDecoration:'none' }}>
               Regístrate gratis
             </Link>
           </p>
         </div>
 
-        <p style={{ textAlign:'center', color:'#374151', fontSize:12, marginTop:20 }}>
+        <p style={{ textAlign:'center', color:'rgba(255,255,255,0.20)', fontSize:11, marginTop:18 }}>
           © 2025 Glamora Suites · Todos los derechos reservados
         </p>
       </div>
     </main>
   );
 }
-
-
-
-
-
-
 
 
 
