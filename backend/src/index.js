@@ -44,6 +44,7 @@ app.use('/api/insumos', insumosRoutes);
 app.use("/api/cierres", cierresRoutes);
 app.use('/api/configuracion', configuracionRoutes);
 app.use('/api/subscriptions', subscriptionsRoutes); // ✅ NUEVO: subscripciones Wompi
+app.use('/api', require('./routes/solicitudes.routes'));
 
 app.get('/', (req, res) => {
   res.send('💅 Bienvenido a Glamora Suites API');

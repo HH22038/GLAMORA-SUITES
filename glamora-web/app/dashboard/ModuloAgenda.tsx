@@ -386,20 +386,21 @@ export default function ModuloAgenda({ t }: { t: Record<string,string> }) {
 
   // ── Render ───────────────────────────────────────────────
   return (
-    <div style={{ display:'flex', gap:14, minHeight:560, flexWrap:'wrap' }}>
+    <div className="agenda-root" style={{ display:'flex', gap:14, height:'calc(100vh - 120px)', minHeight:520, flexWrap:'wrap', overflow:'hidden' }}>
 
       {/* ══ CALENDARIO ════════════════════════════════════ */}
       <div style={{
-        width:diaSelec?'clamp(300px,38%,420px)':'100%',
-        flexShrink:0, minWidth: diaSelec ? 280 : '100%',
+        width:diaSelec?'clamp(260px,36%,400px)':'100%',
+        flexShrink:0, minWidth: diaSelec ? 260 : '100%',
         display:'flex', flexDirection:'column', gap:10,
+        height:'100%', overflow:'hidden',
         transition:'width 0.35s cubic-bezier(0.4,0,0.2,1)',
       }}>
         {/* ✅ Leyenda arriba — visible sin scroll */}
         <div style={{
           background:t.card, backdropFilter:BLUR,
           border:`1px solid ${borderColor}`, borderRadius:12,
-          padding:'10px 16px', display:'flex', gap:16, flexWrap:'wrap', alignItems:'center', flexShrink:0,
+          padding:'8px 14px', display:'flex', gap:12, flexWrap:'wrap', alignItems:'center', flexShrink:0,
         }}>
           <span style={{ fontSize:11, fontWeight:700, color:t.sub, textTransform:'uppercase', letterSpacing:1, marginRight:4 }}>Estados:</span>
           {Object.entries(ESTADO_COLOR).map(([est,col])=>(
@@ -489,7 +490,7 @@ export default function ModuloAgenda({ t }: { t: Record<string,string> }) {
 
       {/* ══ VISTA DÍA + PANEL ═════════════════════════════ */}
       {diaSelec && (
-        <div style={{ flex:1, display:'flex', gap:12, minWidth:0, animation:'slideIn 0.28s cubic-bezier(0.34,1.2,0.64,1)' }}>
+        <div className='agenda-right' style={{ flex:1, display:'flex', gap:12, minWidth:0, height:'100%', overflow:'hidden', animation:'slideIn 0.28s cubic-bezier(0.34,1.2,0.64,1)' }}>
 
           {/* ── Timeline 24h COMPLETO ── */}
           <div style={{ flex:1, display:'flex', flexDirection:'column', minWidth:0, background:t.card, backdropFilter:BLUR, border:`1px solid ${borderColor}`, borderRadius:14, overflow:'hidden' }}>
@@ -617,7 +618,7 @@ export default function ModuloAgenda({ t }: { t: Record<string,string> }) {
 
           {/* ══ PANEL FORMULARIO ══════════════════════════ */}
           {panel==='nuevo' && (
-            <div style={{ width:320, flexShrink:0, background:t.card, backdropFilter:'blur(20px)', border:`1px solid ${borderColor}`, borderRadius:14, display:'flex', flexDirection:'column', overflow:'hidden', animation:'slideInRight 0.25s cubic-bezier(0.34,1.2,0.64,1)' }}>
+            <div className="agenda-form" style={{ width:'clamp(280px,320px,360px)', flexShrink:0, background:t.card, backdropFilter:'blur(20px)', border:`1px solid ${borderColor}`, borderRadius:14, display:'flex', flexDirection:'column', overflow:'hidden', animation:'slideInRight 0.25s cubic-bezier(0.34,1.2,0.64,1)', height:'100%', maxHeight:'100%' }}>
               {/* Header */}
               <div style={{ padding:'12px 14px', borderBottom:`1px solid ${borderColor}`, display:'flex', alignItems:'center', justifyContent:'space-between', background:citaEdit?'rgba(108,92,231,0.10)':'rgba(0,212,170,0.08)' }}>
                 <div>
@@ -628,7 +629,7 @@ export default function ModuloAgenda({ t }: { t: Record<string,string> }) {
               </div>
 
               {/* Campos */}
-              <div style={{ flex:1, overflowY:'auto', padding:'12px 14px', display:'flex', flexDirection:'column', gap:11 }}>
+              <div style={{ flex:1, overflowY:'auto', overflowX:'hidden', padding:'12px 14px', display:'flex', flexDirection:'column', gap:10 }}>
 
                 {/* Toggle sin registro */}
                 <div style={{ display:'flex', alignItems:'center', gap:8, padding:'8px 10px', background:form.cliente_sin_registro?'rgba(253,203,110,0.10)':isDark?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.04)', borderRadius:10, border:`1px solid ${form.cliente_sin_registro?C.amber+'44':borderColor}`, cursor:'pointer' }}
@@ -666,9 +667,23 @@ export default function ModuloAgenda({ t }: { t: Record<string,string> }) {
 
                 {/* Servicio filtrado */}
                 <div>
-                  <label style={lblStyle(t)}>Servicio * {form.categoria_id&&<span style={{ color:C.verde, fontWeight:400, fontSize:10 }}>({serviciosFiltrados.length})</span>}</label>
-                  <select value={form.servicio_id} onChange={e=>setF('servicio_id',e.target.value)} style={inputBase(t)}>
-                    <option value=''>— Seleccionar servicio —</option>
+                  <label style={lblStyle(t)}>
+                    Servicio *{' '}
+                    {form.categoria_id
+                      ? <span style={{ color:C.verde, fontWeight:400, fontSize:10 }}>({serviciosFiltrados.length} disponibles)</span>
+                      : <span style={{ color:C.amber, fontWeight:400, fontSize:10 }}>← Selecciona categoría primero</span>
+                    }
+                  </label>
+                  <select
+                    value={form.servicio_id}
+                    onChange={e=>setF('servicio_id',e.target.value)}
+                    disabled={!form.categoria_id}
+                    style={{
+                      ...inputBase(t),
+                      opacity: form.categoria_id ? 1 : 0.45,
+                      cursor:  form.categoria_id ? 'pointer' : 'not-allowed',
+                    }}>
+                    <option value=''>{form.categoria_id ? '— Seleccionar servicio —' : '— Primero elige una categoría —'}</option>
                     {serviciosFiltrados.map(s=><option key={s.id} value={s.id} style={{ background:isDark?'#1a1a2e':'#fff' }}>{s.nombre} · ${s.precio}</option>)}
                   </select>
                 </div>
@@ -719,7 +734,7 @@ export default function ModuloAgenda({ t }: { t: Record<string,string> }) {
                   <label style={lblStyle(t)}>Comentario</label>
                   <textarea value={form.comentario} onChange={e=>setF('comentario',e.target.value)}
                     placeholder='Notas sobre la cita...' rows={2}
-                    style={{ ...inputBase(t), resize:'none' } as React.CSSProperties}/>
+                    style={{ ...inputBase(t), resize:'vertical', minHeight:48, maxHeight:100 } as React.CSSProperties}/>
                 </div>
 
                 {msg && (
@@ -750,9 +765,21 @@ export default function ModuloAgenda({ t }: { t: Record<string,string> }) {
       <style>{`
         @keyframes slideIn      { from{opacity:0;transform:translateX(18px)} to{opacity:1;transform:translateX(0)} }
         @keyframes slideInRight { from{opacity:0;transform:translateX(28px)} to{opacity:1;transform:translateX(0)} }
-        ::-webkit-scrollbar{width:3px}
+        ::-webkit-scrollbar{width:4px}
         ::-webkit-scrollbar-track{background:transparent}
         ::-webkit-scrollbar-thumb{background:rgba(0,212,170,0.22);border-radius:3px}
+        /* Tablet / iPad landscape */
+        @media (max-width: 1024px) {
+          .agenda-root { flex-direction: column !important; height: auto !important; min-height: 100vh; }
+          .agenda-cal  { width: 100% !important; min-width: 100% !important; height: auto !important; overflow: visible !important; }
+          .agenda-right{ width: 100% !important; height: auto !important; overflow: visible !important; }
+          .agenda-form { width: 100% !important; max-width: 100% !important; height: auto !important; max-height: none !important; }
+        }
+        /* Mobile / tablet portrait */
+        @media (max-width: 768px) {
+          .agenda-form-fields { gap: 8px !important; }
+          .agenda-form textarea { max-height: 72px !important; }
+        }
       `}</style>
     </div>
   );

@@ -87,11 +87,18 @@ const obtenerCitas = async (req, res) => {
 const obtenerCitasDia = async (req, res) => {
   try {
     const { fecha, sucursal_id } = req.query;
-    if (!fecha) return res.status(400).json({ ok: false, msg: 'Falta la fecha' });
+    const sid = parseInt(sucursal_id || req.usuario?.sucursal_id || 1);
 
-    const sid = sucursal_id || req.usuario.sucursal_id;
-    const citas = await CitasModel.obtenerCitasDia({ fecha, sucursal_id: sid });
-    res.json({ ok: true, citas });
+    // Si no mandan fecha, usar la del servidor en zona SV
+    let fechaUso = fecha;
+    if (!fechaUso) {
+      const db = require('../config/db');
+      const r  = await db.query("SELECT (NOW() AT TIME ZONE 'America/El_Salvador')::date AS hoy");
+      fechaUso = r.rows[0].hoy.toISOString().split('T')[0];
+    }
+
+    const citas = await CitasModel.obtenerCitasDia({ fecha: fechaUso, sucursal_id: sid });
+    res.json({ ok: true, citas, fecha: fechaUso });
   } catch (error) {
     console.error('Error obtener citas día:', error);
     res.status(500).json({ ok: false, msg: 'Error en el servidor' });

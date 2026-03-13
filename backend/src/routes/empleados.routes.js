@@ -1,28 +1,31 @@
+// backend/src/routes/empleados.routes.js
 const router = require('express').Router();
 const verificarToken = require('../services/auth.middleware');
 
-// helper roles inline (si ya tienes un helper, usa ese)
-const checkRole = (...allowedRoles) => (req, res, next) => {
-  const usuario = req.usuario;
-  if (!usuario) return res.status(401).json({ ok: false, msg: 'No autenticado' });
-  if (!allowedRoles.includes(usuario.rol)) return res.status(403).json({ ok: false, msg: 'Acceso denegado' });
+const checkRole = (...roles) => (req, res, next) => {
+  if (!req.usuario) return res.status(401).json({ ok:false, msg:'No autenticado' });
+  if (!roles.includes(req.usuario.rol)) return res.status(403).json({ ok:false, msg:'Acceso denegado' });
   next();
 };
 
 const {
-  obtenerEmpleados,
-  obtenerEmpleado,
-  crearEmpleado,
-  actualizarEmpleado,
-  eliminarEmpleado
+  obtenerStats, obtenerCategorias, crearCategoria, eliminarCategoria,
+  obtenerEmpleados, obtenerEmpleado, crearEmpleado, actualizarEmpleado,
+  toggleEstado, eliminarEmpleado,
 } = require('../controllers/empleados.controller');
 
-// Rutas (GET público para admin/authenticated; creación/edición solo admin/superadmin)
-router.get('/', verificarToken, obtenerEmpleados);
-router.get('/:id', verificarToken, obtenerEmpleado);
+// ── Rutas estáticas ANTES de /:id ─────────────────────
+router.get('/stats',              verificarToken, obtenerStats);
+router.get('/categorias',         verificarToken, obtenerCategorias);
+router.post('/categorias',        verificarToken, checkRole('admin','superadmin'), crearCategoria);
+router.delete('/categorias/:id',  verificarToken, checkRole('admin','superadmin'), eliminarCategoria);
 
-router.post('/', verificarToken, checkRole('admin','superadmin'), crearEmpleado);
+// ── CRUD empleados ────────────────────────────────────
+router.get('/',    verificarToken, obtenerEmpleados);
+router.post('/',   verificarToken, checkRole('admin','superadmin'), crearEmpleado);
+router.get('/:id', verificarToken, obtenerEmpleado);
 router.put('/:id', verificarToken, checkRole('admin','superadmin'), actualizarEmpleado);
+router.patch('/:id/toggle', verificarToken, checkRole('admin','superadmin'), toggleEstado);
 router.delete('/:id', verificarToken, checkRole('admin','superadmin'), eliminarEmpleado);
 
 module.exports = router;

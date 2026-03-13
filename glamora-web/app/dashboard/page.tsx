@@ -3,15 +3,19 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import ModuloAgenda from './ModuloAgenda';
 import ModuloServicios from './ModuloServicios';
+import ModuloClientes from './ModuloClientes';
+import ModuloEmpleados from './ModuloEmpleados';
+import ModuloCobrar from './ModuloCobrar';
 import ProtectedRoute from '../components/ProtectedRoute';
 import { useAuth } from '../providers/AuthProvider';
 import { useRouter } from 'next/navigation';
+import CampanaNotificaciones from '../components/CampanaNotificaciones';
 
 
 type ModuloKey =
   | 'home' | 'ventas' | 'agenda' | 'clientes' | 'empleados'
   | 'servicios' | 'productos' | 'inventario' | 'insumos'
-  | 'planilla' | 'cierres' | 'reportes' | 'configuracion';
+  | 'cobrar' | 'planilla' | 'cierres' | 'reportes' | 'configuracion';
 
 interface Modulo { key: ModuloKey; label: string; emoji: string; gradient: string; glow: string; desc: string; }
 interface Sucursal { id: number; nombre: string; }
@@ -19,7 +23,7 @@ type Tema = typeof TEMA_OSC;
 
 const MODULOS: Modulo[] = [
   { key:'home',          label:'Dashboard',  emoji:'📊', gradient:'linear-gradient(145deg,#f472b6,#ec4899)', glow:'rgba(236,72,153,0.30)',  desc:'Resumen del negocio' },
-  { key:'ventas',        label:'Cobrar',     emoji:'💳', gradient:'linear-gradient(145deg,#34d399,#10b981)', glow:'rgba(16,185,129,0.30)',  desc:'Punto de venta y facturación' },
+  { key:'cobrar',        label:'Cobrar',     emoji:'💳', gradient:'linear-gradient(145deg,#34d399,#10b981)', glow:'rgba(16,185,129,0.30)',  desc:'Punto de venta y facturación' },
   { key:'agenda',        label:'Agenda',     emoji:'📅', gradient:'linear-gradient(145deg,#60a5fa,#3b82f6)', glow:'rgba(59,130,246,0.30)',  desc:'Citas y calendario del salón' },
   { key:'clientes',      label:'Clientes',   emoji:'👥', gradient:'linear-gradient(145deg,#a78bfa,#8b5cf6)', glow:'rgba(139,92,246,0.30)',  desc:'Base de clientes y fidelidad' },
   { key:'empleados',     label:'Equipo',     emoji:'👔', gradient:'linear-gradient(145deg,#fbbf24,#f59e0b)', glow:'rgba(245,158,11,0.30)',  desc:'Personal, roles y comisiones' },
@@ -375,16 +379,7 @@ function Topbar({ activo, user, sucursales, sucursalId, onSucursal, dark, onThem
         </button>
 
         {/* Notif */}
-        <button style={{
-          width: 34, height: 34, borderRadius: 9,
-          background: t.inner, backdropFilter: BLUR,
-          border: `1px solid ${t.border}`,
-          cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 15, position: 'relative',
-        }}>
-          🔔
-          <div style={{ position: 'absolute', top: 6, right: 6, width: 6, height: 6, borderRadius: '50%', background: t.notifDot, border: '1.5px solid rgba(0,0,0,0.15)' }} />
-        </button>
+        <CampanaNotificaciones t={t} BLUR={BLUR} />
 
         {/* Avatar */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
@@ -664,6 +659,12 @@ function PanelGlamora() {
                 ? <ModuloAgenda t={t} />
                 : modulo === 'servicios'
                 ? <ModuloServicios t={t} />
+                : modulo === 'clientes'
+                ? <ModuloClientes t={t} />
+                : modulo === 'empleados'
+                ? <ModuloEmpleados t={t} />
+                : modulo === 'cobrar'
+                ? <ModuloCobrar t={t} />
                 : <ModuloPlaceholder modKey={modulo} t={t} />
               }
             </div>

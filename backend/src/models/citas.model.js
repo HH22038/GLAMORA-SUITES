@@ -81,6 +81,7 @@ class CitasModel {
       LEFT JOIN categorias_servicios cat ON cat.id = s.categoria_id
       WHERE c.sucursal_id = $1
         AND c.fecha_cita  = $2
+        AND c.estado NOT IN ('cancelada','completada','anulada')
       ORDER BY c.hora_cita ASC
     `, [sucursal_id, fecha]);
     return res.rows;
@@ -185,7 +186,9 @@ class CitasModel {
     const [clientes, empleados, categorias, servicios] = await Promise.all([
       db.query(
         `SELECT id, nombre, telefono, correo
-         FROM clientes WHERE sucursal_id = $1
+         FROM clientes
+         WHERE sucursal_id = $1
+           AND (estado = true OR estado IS NULL)
          ORDER BY nombre`, [sucursal_id]
       ),
       db.query(
@@ -213,3 +216,4 @@ class CitasModel {
 }
 
 module.exports = CitasModel;
+
