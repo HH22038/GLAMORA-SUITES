@@ -1,8 +1,8 @@
 // backend/src/models/ventas.model.js
 const db = require('../config/db');
- 
+
 const VentasModel = {
- 
+
   // ── SELECT DATA para el POS ────────────────────────────
   async obtenerSelectData(sucursal_id) {
     const sid = parseInt(sucursal_id);
@@ -32,7 +32,7 @@ const VentasModel = {
       config:     cfg,
     };
   },
- 
+
   // ── Cargar cita para el POS ────────────────────────────
   async obtenerCitaParaPOS(cita_id, sucursal_id) {
     const r = await db.query(`
@@ -49,7 +49,7 @@ const VentasModel = {
     `, [cita_id, sucursal_id]);
     return r.rows[0];
   },
- 
+
   // ── Citas pendientes del día ───────────────────────────
   async obtenerCitasDia(sucursal_id) {
     // Usar fecha del servidor en zona SV (UTC-6) via PostgreSQL para evitar desfase
@@ -75,7 +75,7 @@ const VentasModel = {
     `, [parseInt(sucursal_id)]);
     return r.rows;
   },
- 
+
   // ── CREAR VENTA completa ───────────────────────────────
   async crearVenta({
     usuario_id, cliente_id, sucursal_id, tipo_factura,
@@ -85,12 +85,12 @@ const VentasModel = {
     const client = await db.connect();
     try {
       await client.query('BEGIN');
- 
+
       const subtotal = items.reduce((s, i) => s + (i.cantidad * i.precio - (i.descuento||0)), 0);
       const desc     = parseFloat(descuento_global)||0;
       const iva      = tipo_factura === 'ccf' ? (subtotal - desc) * 0.13 : 0;
       const total    = subtotal - desc + iva - (puntos_usados||0);
- 
+
       // Insertar venta
       const vRes = await client.query(`
         INSERT INTO ventas (
@@ -106,7 +106,7 @@ const VentasModel = {
          puntos_usados||0, puntos_ganados||0, notas||null, cita_id||null]
       );
       const venta = vRes.rows[0];
- 
+
       // Insertar pagos múltiples
       for (const p of pagos) {
         await client.query(
@@ -115,7 +115,7 @@ const VentasModel = {
           [venta.id, p.metodo, p.monto, p.referencia||null]
         );
       }
- 
+
       // Insertar detalle + comisiones
       for (const item of items) {
         const precioFinal = item.precio - (item.descuento||0);
@@ -129,7 +129,7 @@ const VentasModel = {
            item.empleado_id||null,
            item.comision||0, sucursal_id]
         );
- 
+
         // Registrar comisión si tiene empleado
         if (item.empleado_id && item.comision > 0) {
           await client.query(`
@@ -141,7 +141,7 @@ const VentasModel = {
              item.tipo_item, sucursal_id]
           );
         }
- 
+
         // Descontar stock si es producto
         if (item.tipo_item === 'producto') {
           await client.query(
@@ -150,7 +150,7 @@ const VentasModel = {
           );
         }
       }
- 
+
       // Actualizar puntos del cliente
       if (cliente_id) {
         if (puntos_usados > 0) {
@@ -172,14 +172,14 @@ const VentasModel = {
           );
         }
       }
- 
+
       // Marcar cita como facturada
       if (cita_id) {
         await client.query(
-          `UPDATE citas SET estado='completada' WHERE id=$1`, [cita_id]
+          `UPDATE citas SET estado='completada', estado_pago='pagado' WHERE id=$1`, [cita_id]
         );
       }
- 
+
       await client.query('COMMIT');
       return venta;
     } catch(e) {
@@ -189,7 +189,7 @@ const VentasModel = {
       client.release();
     }
   },
- 
+
   // ── Listar ventas del día ──────────────────────────────
   async listarVentas(sucursal_id, { fecha, limite=50 } = {}) {
     const f = fecha || new Date().toISOString().split('T')[0];
@@ -210,7 +210,7 @@ const VentasModel = {
     );
     return r.rows;
   },
- 
+
   // ── Obtener venta por ID con detalle ───────────────────
   async obtenerVentaPorId(id) {
     const [venta, detalle, pagos] = await Promise.all([
@@ -230,7 +230,7 @@ const VentasModel = {
     ]);
     return { venta: venta.rows[0], detalle: detalle.rows, pagos: pagos.rows };
   },
- 
+
   // ── Stats del día ──────────────────────────────────────
   async obtenerStatsDia(sucursal_id) {
     const hoy = new Date().toISOString().split('T')[0];
@@ -255,16 +255,16 @@ const VentasModel = {
         [id, sucursal_id]
       );
       if(!v.rows[0]) throw new Error('Venta no encontrada o ya anulada');
- 
+
       await client.query(`UPDATE ventas SET estado='anulada' WHERE id=$1`, [id]);
- 
+
       await client.query(`
         INSERT INTO anulaciones_venta
           (venta_id, motivo, usuario_id, sucursal_id, numero_factura_ref)
         VALUES ($1,$2,$3,$4,$5)`,
         [id, motivo, usuario_id, sucursal_id, v.rows[0].numero_factura]
       );
- 
+
       const detalle = await client.query(
         `SELECT * FROM detalle_venta WHERE venta_id=$1 AND tipo_item='producto'`, [id]
       );
@@ -273,14 +273,14 @@ const VentasModel = {
           `UPDATE productos SET stock=stock+$1 WHERE id=$2`, [d.cantidad, d.item_id]
         );
       }
- 
+
       if(v.rows[0].puntos_ganados > 0 && v.rows[0].cliente_id) {
         await client.query(
           `UPDATE clientes SET puntos_fidelidad=GREATEST(0,puntos_fidelidad-$1) WHERE id=$2`,
           [v.rows[0].puntos_ganados, v.rows[0].cliente_id]
         );
       }
- 
+
       await client.query('COMMIT');
       return { ok: true };
     } catch(e) {
@@ -290,7 +290,7 @@ const VentasModel = {
       client.release();
     }
   },
- 
+
   // ── Listar anulaciones ───────────────────────────────
   async listarAnulaciones(sucursal_id, fecha) {
     let q = `
@@ -306,7 +306,7 @@ const VentasModel = {
     const r = await db.query(q, vals);
     return r.rows;
   },
- 
+
   // ── Categorías del día ────────────────────────────────
   async categoriasDia(sucursal_id, fecha) {
     const f = fecha || new Date().toISOString().split('T')[0];
@@ -329,7 +329,7 @@ const VentasModel = {
       ORDER BY total_monto DESC`,
       [sucursal_id, f]
     );
- 
+
     return r.rows.map(row => {
       const empMap = {};
       (row.empleados_raw || []).forEach(e => {
@@ -344,7 +344,7 @@ const VentasModel = {
       };
     });
   },
- 
+
 };
- 
+
 module.exports = VentasModel;

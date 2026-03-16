@@ -859,28 +859,37 @@ function TabVentas({ rol }:{ rol:string }) {
 // PESTAÑA CITAS FACTURADAS
 // ════════════════════════════════════════════════════════
 function TabCitas() {
-  const [citas,    setCitas]    = useState<{id:number;hora_cita:string;fecha_cita:string;estado:string;cliente_nombre:string;servicio_nombre:string;empleado_nombre?:string;precio?:number;adelanto?:number;estado_pago?:string}[]>([]);
+  const [citas,    setCitas]    = useState<{id:number;hora_cita:string;fecha_cita:string;estado:string;cliente_nombre:string;servicio_nombre:string;empleado_nombre?:string;servicio_precio?:number;adelanto?:number;estado_pago?:string}[]>([]);
   const [cargando, setCargando] = useState(true);
-  const [filtFecha,setFiltFecha]= useState(new Date().toISOString().split('T')[0]);
+  const [filtFecha,setFiltFecha]= useState(()=>{
+    // Fecha hoy en zona El Salvador UTC-6
+    const d = new Date();
+    const sv = new Date(d.getTime() - 6*60*60*1000);
+    return sv.toISOString().split('T')[0];
+  });
   const [filtEst,  setFiltEst]  = useState('todos');
 
   const cargar = useCallback(async()=>{
     setCargando(true);
     try {
-      // filtFecha viene del date picker — fecha explícita del usuario
-      const params = filtFecha ? `?fecha=${filtFecha}` : '';
-      const r = await fetch(`${API}/api/citas/dia${params}`,{headers:{Authorization:`Bearer ${tok()}`}});
+      // Usar /api/citas para ver TODAS incluidas completadas/facturadas
+      const params = new URLSearchParams();
+      if(filtFecha) params.set('fecha_cita', filtFecha);
+      try{
+        const tk=localStorage.getItem('token');
+        if(tk){const p=JSON.parse(atob(tk.split('.')[1]));if(p.sucursal_id)params.set('sucursal_id',String(p.sucursal_id));}
+      }catch{}
+      const r = await fetch(`${API}/api/citas?${params}`,{headers:{Authorization:`Bearer ${tok()}`}});
       const d = await r.json();
       if(d.ok) setCitas(d.citas||[]);
-      else console.warn('TabCitas error:', d.msg);
-    } catch(e){console.error('TabCitas cargar:', e);}
+    } catch(e){console.error('TabCitas:', e);}
     setCargando(false);
   },[filtFecha]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(()=>{cargar();},[filtFecha]);
 
-  const citasFilt = filtEst==='todos' ? citas : citas.filter(c=>c.estado===filtEst);
+  const citasFilt = filtEst==='todos' ? citas : citas.filter(ci=>ci.estado===filtEst);
   const colEst = (e:string) => e==='completada'?C.acc:e==='cancelada'?C.rojo:e==='pendiente'?C.gold:C.morado;
 
   return (
@@ -889,32 +898,59 @@ function TabCitas() {
         <input type='date' value={filtFecha} onChange={e=>setFiltFecha(e.target.value)}
           style={{padding:'6px 10px',background:C.card,border:`1px solid ${C.border}`,borderRadius:7,color:C.texto,fontSize:12,outline:'none'}}/>
         <div style={{display:'flex',gap:5}}>
-          {['todos','pendiente','completada','cancelada'].map(est=>(
+          {(['todos','pendiente','completada','cancelada'] as const).map(est=>(
             <button key={est} onClick={()=>setFiltEst(est)} style={{background:filtEst===est?`${colEst(est)}22`:C.card,border:`1px solid ${filtEst===est?colEst(est):C.border}`,borderRadius:7,padding:'5px 11px',color:filtEst===est?colEst(est):C.sub,fontSize:11,fontWeight:700,cursor:'pointer',textTransform:'capitalize'}}>
               {est==='todos'?'Todas':est==='completada'?'Completada/Facturada':est}
             </button>
           ))}
         </div>
-        <button onClick={cargar} style={{background:`${C.acc}18`,border:`1px solid ${C.acc}33`,borderRadius:7,padding:'6px 13px',color:C.acc,fontSize:11,fontWeight:700,cursor:'pointer'}}>↻</button>
+        <button onClick={cargar} style={{background:`${C.acc}18`,border:`1px solid ${C.acc}33`,borderRadius:7,padding:'6px 13px',color:C.acc,fontSize:11,fontWeight:700,cursor:'pointer'}}>&#x21bb;</button>
       </div>
-      <div style={{flex:1,overflowY:'auto',padding:'10px 14px',display:'flex',flexDirection:'column',gap:6}}>
-        {cargando?<div style={{textAlign:'center',padding:'40px',color:C.sub}}>Cargando...</div>
-        :citasFilt.length===0?<div style={{textAlign:'center',padding:'40px',color:C.sub}}><div style={{fontSize:32,opacity:0.2,marginBottom:8}}>📅</div><div>Sin citas</div></div>
-        :citasFilt.map(c=>(
-          <div key={c.id} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:'10px 13px',display:'flex',alignItems:'center',gap:12}}>
-            <div style={{width:44,height:44,borderRadius:9,background:`${colEst(c.estado)}18`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:12,fontWeight:800,color:colEst(c.estado),flexShrink:0}}>{c.hora_cita?.substring(0,5)}</div>
-            <div style={{flex:1,minWidth:0}}>
-              <div style={{fontWeight:700,fontSize:13,color:C.texto}}>{c.cliente_nombre}</div>
-              <div style={{fontSize:11,color:C.sub,marginTop:1}}>{c.servicio_nombre}{c.empleado_nombre&&` · ${c.empleado_nombre}`}</div>
-            </div>
-            <div style={{textAlign:'right',flexShrink:0}}>
-              {c.precio&&<div style={{fontSize:14,fontWeight:800,color:C.acc}}>${Number(c.precio).toFixed(2)}</div>}
-              {Number(c.adelanto||0)>0&&<div style={{fontSize:10,color:C.gold,marginTop:1}}>Adelanto ${Number(c.adelanto).toFixed(2)}</div>}
-              {Number(c.adelanto||0)>0&&<div style={{fontSize:10,color:C.acc2}}>Pendiente ${(Number(c.precio||0)-Number(c.adelanto||0)).toFixed(2)}</div>}
-            </div>
-            <span style={{fontSize:10,fontWeight:700,padding:'3px 9px',borderRadius:6,background:`${colEst(c.estado)}18`,color:colEst(c.estado),textTransform:'capitalize',flexShrink:0}}>{c.estado}</span>
-          </div>
-        ))}
+      <div style={{flex:1,overflowY:'auto'}}>
+        {cargando
+          ? <div style={{textAlign:'center',padding:'40px',color:C.sub}}>Cargando...</div>
+          : citasFilt.length===0
+            ? <div style={{textAlign:'center',padding:'40px',color:C.sub}}><div style={{fontSize:32,opacity:0.2,marginBottom:8}}>&#128197;</div><div>Sin citas</div></div>
+            : (
+              <table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
+                <thead>
+                  <tr style={{background:C.card,borderBottom:`2px solid ${C.border}`,position:'sticky' as const,top:0,zIndex:1}}>
+                    {['Hora','Cliente','Servicio','Empleado','Precio','Adelanto','Pendiente','Estado','Pago'].map(h=>(
+                      <th key={h} style={{padding:'9px 12px',textAlign:'left',color:C.sub,fontWeight:700,fontSize:11,whiteSpace:'nowrap' as const}}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {citasFilt.map((ci,idx)=>{
+                    const precio  = Number(ci.servicio_precio||0);
+                    const adelanto= Number(ci.adelanto||0);
+                    const pendiente = precio - adelanto;
+                    return (
+                      <tr key={ci.id} style={{borderBottom:`1px solid ${C.border}`,background:idx%2===0?'transparent':`${C.card}66`}}>
+                        <td style={{padding:'9px 12px',color:C.acc,fontWeight:800,whiteSpace:'nowrap' as const}}>{ci.hora_cita?.substring(0,5)}</td>
+                        <td style={{padding:'9px 12px',color:C.texto,fontWeight:600}}>{ci.cliente_nombre||'Sin registro'}</td>
+                        <td style={{padding:'9px 12px',color:C.sub}}>{ci.servicio_nombre||'N/A'}</td>
+                        <td style={{padding:'9px 12px',color:C.sub}}>{ci.empleado_nombre||'N/A'}</td>
+                        <td style={{padding:'9px 12px',color:C.acc,fontWeight:700,whiteSpace:'nowrap' as const}}>{'$'+precio.toFixed(2)}</td>
+                        <td style={{padding:'9px 12px',color:C.gold,whiteSpace:'nowrap' as const}}>{adelanto>0?('$'+adelanto.toFixed(2)):'N/A'}</td>
+                        <td style={{padding:'9px 12px',color:C.acc2,whiteSpace:'nowrap' as const}}>{adelanto>0?('$'+pendiente.toFixed(2)):'N/A'}</td>
+                        <td style={{padding:'9px 12px'}}>
+                          <span style={{fontSize:10,fontWeight:700,padding:'2px 8px',borderRadius:5,background:`${colEst(ci.estado)}18`,color:colEst(ci.estado),textTransform:'capitalize' as const,whiteSpace:'nowrap' as const}}>
+                            {ci.estado}
+                          </span>
+                        </td>
+                        <td style={{padding:'9px 12px'}}>
+                          <span style={{fontSize:10,fontWeight:700,padding:'2px 8px',borderRadius:5,background:`${C.morado}18`,color:C.morado,textTransform:'capitalize' as const,whiteSpace:'nowrap' as const}}>
+                            {ci.estado_pago||'N/A'}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )
+        }
       </div>
     </div>
   );

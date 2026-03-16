@@ -65,6 +65,7 @@ class CitasModel {
 
   // ── CITAS DE UN DÍA específico ───────────────────────────
   static async obtenerCitasDia({ fecha, sucursal_id }) {
+    sucursal_id = parseInt(sucursal_id) || 1;
     const res = await db.query(`
       SELECT
         c.*,
@@ -81,7 +82,7 @@ class CitasModel {
       LEFT JOIN categorias_servicios cat ON cat.id = s.categoria_id
       WHERE c.sucursal_id = $1
         AND c.fecha_cita  = $2
-        AND c.estado NOT IN ('cancelada','completada','anulada')
+        AND c.estado NOT IN ('cancelada', 'completada', 'anulada')
       ORDER BY c.hora_cita ASC
     `, [sucursal_id, fecha]);
     return res.rows;
@@ -187,7 +188,7 @@ class CitasModel {
       db.query(
         `SELECT id, nombre, telefono, correo
          FROM clientes
-         WHERE sucursal_id = $1
+         WHERE (sucursal_id = $1 OR sucursal_id IS NULL)
            AND (estado = true OR estado IS NULL)
          ORDER BY nombre`, [sucursal_id]
       ),
@@ -216,4 +217,3 @@ class CitasModel {
 }
 
 module.exports = CitasModel;
-

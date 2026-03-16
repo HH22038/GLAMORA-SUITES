@@ -36,8 +36,15 @@ const PAGO_COLOR: Record<string, string> = {
 const DIAS_ES  = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 const MESES_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 
-// Todas las horas del día para el timeline (0-23)
-const HORAS_TIMELINE = Array.from({ length: 24 }, (_, i) => String(i).padStart(2,'0'));
+// Horario flexible: 7 AM a 11 PM — cubre salones normales y temporadas altas
+const HORAS_TIMELINE = Array.from({ length: 17 }, (_, i) => String(i + 7).padStart(2,'0')); // '07'..'23'
+const fmtHora12 = (hh: string) => {
+  const h = parseInt(hh);
+  if (h === 0)  return '12:00 AM';
+  if (h === 12) return '12:00 PM';
+  if (h < 12)   return `${h}:00 AM`;
+  return `${h - 12}:00 PM`;
+};
 
 const BLUR = 'blur(14px)';
 
@@ -78,7 +85,16 @@ interface FormState {
 function getToken()      { return typeof window==='undefined' ? '' : localStorage.getItem('token')||''; }
 function getSucursalId() {
   if (typeof window==='undefined') return 1;
-  try { return JSON.parse(localStorage.getItem('user')||'{}').sucursal_id||1; } catch { return 1; }
+  try {
+    const user = JSON.parse(localStorage.getItem('user')||'{}');
+    if (user.sucursal_id) return user.sucursal_id;
+    const tk = localStorage.getItem('token');
+    if (tk) {
+      const payload = JSON.parse(atob(tk.split('.')[1]));
+      if (payload.sucursal_id) return payload.sucursal_id;
+    }
+    return 1;
+  } catch { return 1; }
 }
 
 // ── Input de hora manual con datalist ────────────────────
@@ -512,7 +528,7 @@ export default function ModuloAgenda({ t }: { t: Record<string,string> }) {
                   const horaC = c.hora_cita?.substring(0,2);
                   return horaC === hh;
                 });
-                const esNocturna = hNum < 6 || hNum >= 22;
+                const esNocturna = false;
 
                 return (
                   <div key={hh} style={{ display:'flex', gap:8, marginBottom:1 }}>
@@ -521,7 +537,7 @@ export default function ModuloAgenda({ t }: { t: Record<string,string> }) {
                       width:42, flexShrink:0, paddingTop:10, textAlign:'right',
                       color:citas.length>0?C.verde:esNocturna?textPasado:t.sub,
                       fontSize:11, fontWeight:citas.length>0?700:500,
-                    }}>{hh}:00</div>
+                    }}>{fmtHora12(hh)}</div>
 
                     <div style={{ flex:1, minWidth:0 }}>
                       {/* Línea separadora */}
@@ -553,49 +569,43 @@ export default function ModuloAgenda({ t }: { t: Record<string,string> }) {
                                 onMouseEnter={e=>{(e.currentTarget as HTMLDivElement).style.transform='translateX(3px)';}}
                                 onMouseLeave={e=>{(e.currentTarget as HTMLDivElement).style.transform='translateX(0)';}}
                               >
-                                {/* Estado pill */}
-                                <div style={{ flexShrink:0 }}>
-                                  <div style={{
-                                    width:8, height:8, borderRadius:'50%',
-                                    background:estadoCol,
-                                    boxShadow:`0 0 6px ${estadoCol}`,
-                                  }}/>
-                                </div>
-                                <div style={{ flex:1, minWidth:0 }}>
-                                  <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-                                    <span style={{ fontWeight:700, fontSize:13, color:t.text }}>{cita.cliente_nombre}</span>
-                                    {/* ✅ Hora exacta incluyendo minutos */}
-                                    <span style={{ fontSize:10, color:estadoCol, fontWeight:700 }}>{cita.hora_cita?.substring(0,5)}</span>
-                                    <span style={{
-                                      fontSize:9, fontWeight:700, borderRadius:99, padding:'1px 6px',
-                                      background:`${estadoCol}22`, color:estadoCol,
-                                      border:`1px solid ${estadoCol}44`,
-                                    }}>{ESTADO_LABEL[cita.estado]||cita.estado}</span>
+                                {/* Dot estado */}
+                                <div style={{ width:8, height:8, borderRadius:'50%', background:estadoCol, boxShadow:`0 0 6px ${estadoCol}`, flexShrink:0, marginTop:5 }}/>
+                                {/* Info principal */}
+                                <div style={{ flex:1, minWidth:0, overflow:'hidden' }}>
+                                  <div style={{ display:'flex', alignItems:'center', gap:5 }}>
+                                    <span style={{ fontWeight:700, fontSize:12, color:t.text, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{cita.cliente_nombre}</span>
+                                    <span style={{ fontSize:10, color:estadoCol, fontWeight:800, flexShrink:0 }}>{cita.hora_cita?.substring(0,5)}</span>
                                   </div>
-                                  <div style={{ color:t.sub, fontSize:10, marginTop:1 }}>
-                                    {cita.servicio_nombre}{cita.empleado_nombre?` · ${cita.empleado_nombre}`:''}
-                                    {cita.duracion_minutos?` · ${cita.duracion_minutos}min`:''}
+                                  <div style={{ color:t.sub, fontSize:10, marginTop:1, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
+                                    {cita.servicio_nombre}{cita.empleado_nombre?` · ${cita.empleado_nombre}`:''}{cita.duracion_minutos?` · ${cita.duracion_minutos}min`:''}
+                                  </div>
+                                  <div style={{ display:'flex', gap:4, marginTop:3, flexWrap:'wrap' }}>
+                                    <span style={{ fontSize:9, fontWeight:700, borderRadius:99, padding:'1px 6px', background:`${estadoCol}22`, color:estadoCol, border:`1px solid ${estadoCol}44` }}>
+                                      {ESTADO_LABEL[cita.estado]||cita.estado}
+                                    </span>
+                                    <span style={{ fontSize:9, fontWeight:700, borderRadius:99, padding:'1px 6px', background:`${PAGO_COLOR[cita.estado_pago]||C.amber}22`, color:PAGO_COLOR[cita.estado_pago]||C.amber, border:`1px solid ${PAGO_COLOR[cita.estado_pago]||C.amber}44` }}>
+                                      {cita.estado_pago==='pagado'?`✓ $${cita.servicio_precio}`:cita.estado_pago}
+                                    </span>
+                                    {Number(cita.adelanto||0)>0 && (
+                                      <span style={{ fontSize:9, fontWeight:700, borderRadius:99, padding:'1px 6px', background:`${C.azul}22`, color:C.azul, border:`1px solid ${C.azul}44` }}>
+                                        💰 ${Number(cita.adelanto).toFixed(2)}
+                                      </span>
+                                    )}
                                   </div>
                                 </div>
-                                <div style={{ display:'flex', alignItems:'center', gap:5, flexShrink:0 }}>
-                                  <span style={{
-                                    background:`${PAGO_COLOR[cita.estado_pago]||C.amber}22`,
-                                    color:PAGO_COLOR[cita.estado_pago]||C.amber,
-                                    fontSize:9, fontWeight:700, borderRadius:99, padding:'2px 7px',
-                                    border:`1px solid ${PAGO_COLOR[cita.estado_pago]||C.amber}44`,
-                                  }}>{cita.estado_pago==='pagado'?`$${cita.servicio_precio}`:cita.estado_pago}</span>
-                                  <button onClick={()=>abrirEditar(cita)}
-                                    style={{ background:isDark?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.07)', border:'none', color:t.text, width:26, height:26, borderRadius:7, cursor:'pointer', fontSize:12 }}>✎</button>
+                                {/* Controles */}
+                                <div style={{ display:'flex', alignItems:'center', gap:4, flexShrink:0 }}>
+                                  <button onClick={()=>abrirEditar(cita)} style={{ background:isDark?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.07)', border:'none', color:t.text, width:26, height:26, borderRadius:7, cursor:'pointer', fontSize:12 }}>✎</button>
                                   <select value={cita.estado} onChange={e=>cambiarEstado(cita.id,e.target.value)}
-                                    style={{ background:isDark?'rgba(0,0,0,0.40)':'rgba(255,255,255,0.90)', border:`1px solid ${borderColor}`, color:t.text, fontSize:10, borderRadius:7, padding:'3px 5px', cursor:'pointer' }}>
+                                    style={{ background:isDark?'rgba(0,0,0,0.40)':'rgba(255,255,255,0.90)', border:`1px solid ${borderColor}`, color:t.text, fontSize:10, borderRadius:7, padding:'3px 4px', cursor:'pointer', maxWidth:95 }}>
                                     {Object.entries(ESTADO_LABEL).map(([v,l])=>(
                                       <option key={v} value={v} style={{ background:isDark?'#1a1a2e':'#fff' }}>{l}</option>
                                     ))}
                                   </select>
-                                  <button onClick={()=>cancelarCita(cita.id)}
-                                    style={{ background:'rgba(225,112,85,0.13)', border:'none', color:C.rojo, width:26, height:26, borderRadius:7, cursor:'pointer', fontSize:13 }}>✕</button>
+                                  <button onClick={()=>cancelarCita(cita.id)} style={{ background:'rgba(225,112,85,0.13)', border:'none', color:C.rojo, width:26, height:26, borderRadius:7, cursor:'pointer', fontSize:13 }}>✕</button>
                                 </div>
-                              </div>
+                               </div>
                             );
                           })}
                         </div>
@@ -784,3 +794,4 @@ export default function ModuloAgenda({ t }: { t: Record<string,string> }) {
     </div>
   );
 }
+

@@ -89,12 +89,14 @@ const obtenerCitasDia = async (req, res) => {
     const { fecha, sucursal_id } = req.query;
     const sid = parseInt(sucursal_id || req.usuario?.sucursal_id || 1);
 
-    // Si no mandan fecha, usar la del servidor en zona SV
+    // Si no mandan fecha, calcular hoy en zona El Salvador via PostgreSQL
     let fechaUso = fecha;
     if (!fechaUso) {
       const db = require('../config/db');
-      const r  = await db.query("SELECT (NOW() AT TIME ZONE 'America/El_Salvador')::date AS hoy");
-      fechaUso = r.rows[0].hoy.toISOString().split('T')[0];
+      const r = await db.query(
+        "SELECT TO_CHAR(NOW() AT TIME ZONE 'America/El_Salvador','YYYY-MM-DD') AS hoy"
+      );
+      fechaUso = r.rows[0].hoy;
     }
 
     const citas = await CitasModel.obtenerCitasDia({ fecha: fechaUso, sucursal_id: sid });
