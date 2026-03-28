@@ -6,6 +6,12 @@ import ModuloServicios from './ModuloServicios';
 import ModuloClientes from './ModuloClientes';
 import ModuloEmpleados from './ModuloEmpleados';
 import ModuloCobrar from './ModuloCobrar';
+import ModuloProductos    from './ModuloProductos';
+import ModuloInventario   from './ModuloInventario';
+import ModuloPlanilla     from './ModuloPlanilla';
+import ModuloCierres      from './ModuloCierres';
+import ModuloReportes     from './ModuloReportes';
+import ModuloConfiguracion from './ModuloConfiguracion';
 import ProtectedRoute from '../components/ProtectedRoute';
 import { useAuth } from '../providers/AuthProvider';
 import { useRouter } from 'next/navigation';
@@ -665,6 +671,18 @@ function PanelGlamora() {
                 ? <ModuloEmpleados t={t} />
                 : modulo === 'cobrar'
                 ? <ModuloCobrar t={t} />
+                : modulo === 'productos'
+                ? <ModuloProductos />
+                : modulo === 'inventario'
+                ? <ModuloInventario />
+                : modulo === 'planilla'
+                ? <ModuloPlanilla />
+                : modulo === 'cierres'
+                ? <ModuloCierres />
+                : modulo === 'reportes'
+                ? <ModuloReportes />
+                : modulo === 'configuracion'
+                ? <ModuloConfiguracion />
                 : <ModuloPlaceholder modKey={modulo} t={t} />
               }
             </div>

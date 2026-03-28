@@ -16,8 +16,12 @@ const VentasModel = {
       db.query(`SELECT id, nombre, icono FROM categorias_servicios ORDER BY nombre`),
       db.query(`SELECT id, nombre, precio, categoria_id, duracion_minutos
                 FROM servicios WHERE estado=true ORDER BY nombre`),
-      db.query(`SELECT id, nombre, precio_venta AS precio, stock, categoria AS categoria_nombre
-                FROM productos WHERE estado=true AND stock>0 ORDER BY nombre`),
+      db.query(`SELECT p.id, p.nombre, p.precio_venta AS precio, p.stock,
+                  p.categoria_id, cp.nombre AS categoria_nombre, cp.icono AS categoria_icono
+                FROM productos p
+                LEFT JOIN categorias_productos cp ON cp.id = p.categoria_id
+                WHERE p.sucursal_id=$1 AND p.estado=true AND p.stock>0 AND p.tipo='venta'
+                ORDER BY cp.nombre, p.nombre`, [sid]),
       db.query(`SELECT clave, valor FROM configuracion WHERE sucursal_id=$1`, [sid])
         .catch(() => ({ rows: [] })),
     ]);

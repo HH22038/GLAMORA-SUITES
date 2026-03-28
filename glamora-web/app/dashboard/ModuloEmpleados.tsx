@@ -53,7 +53,7 @@ function cardBase(t:Record<string,string>):React.CSSProperties {
 
 const TIPO_DESCUENTO_CFG: Record<string,{label:string;color:string;desc:string}> = {
   ninguno:  { label:'Sin descuento', color:'rgba(150,150,150,0.7)', desc:'Solo pago de sueldo' },
-  planilla: { label:'Planilla',      color:C.azul,  desc:'ISSS 3% + AFP 7.25%' },
+  planilla: { label:'Planilla',      color:C.azul,  desc:'ISSS 3% + AFP 7.25% + Renta ISR (si aplica)' },
   renta:    { label:'Serv. Prof.',   color:C.amber, desc:'Retención de renta %' },
 };
 
@@ -121,8 +121,14 @@ function CalculadoraDescuentos({ sueldo, tipo, isss, afp, pct_renta, t }:{
   const dk=!t.text?.startsWith('#1');
   let d_isss=0, d_afp=0, d_renta=0;
   if (tipo==='planilla') {
-    if (isss) d_isss = sueldo * 0.03;
+    if (isss) d_isss = Math.min(sueldo * 0.03, 30);
     if (afp)  d_afp  = sueldo * 0.0725;
+    // Renta ISR automática tabla mensual MH El Salvador
+    const gravable = sueldo - d_isss - d_afp;
+    if      (gravable <= 472.00)  d_renta = 0;
+    else if (gravable <= 895.24)  d_renta = (gravable - 472.00) * 0.10;
+    else if (gravable <= 2038.10) d_renta = 42.32 + (gravable - 895.24) * 0.20;
+    else                          d_renta = 271.08 + (gravable - 2038.10) * 0.30;
   } else if (tipo==='renta') {
     d_renta = sueldo * (pct_renta/100);
   }
@@ -149,7 +155,7 @@ function CalculadoraDescuentos({ sueldo, tipo, isss, afp, pct_renta, t }:{
           <span style={{color:C.rojo}}>-${d_afp.toFixed(2)}</span>
         </div>}
         {d_renta>0&&<div style={{display:'flex',justifyContent:'space-between',fontSize:12,color:t.sub}}>
-          <span>Renta ({pct_renta}%)</span>
+          <span>{tipo==='planilla'?'Renta (ISR automático)':('Renta ('+pct_renta+'%)')}</span>
           <span style={{color:C.amber}}>-${d_renta.toFixed(2)}</span>
         </div>}
         <div style={{borderTop:`1px solid ${t.border}`,marginTop:4,paddingTop:4,display:'flex',justifyContent:'space-between',fontSize:13,fontWeight:800}}>
@@ -649,4 +655,3 @@ export default function ModuloEmpleados({ t }:{ t:Record<string,string> }) {
     </div>
   );
 }
-

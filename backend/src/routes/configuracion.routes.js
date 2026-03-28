@@ -1,15 +1,16 @@
-// src/routes/configuracion.routes.js
-const router = require('express').Router();
+// backend/src/routes/configuracion.routes.js
+const router         = require('express').Router();
 const verificarToken = require('../services/auth.middleware');
-const { obtenerConfiguracion, crearConfiguracion, actualizarConfiguracion } = require('../controllers/configuracion.controller');
+const { obtenerConfig, guardarConfig } = require('../controllers/configuracion.controller');
 
-// Obtener (publico para admin/propietario - protegido)
-router.get('/', verificarToken, obtenerConfiguracion);
+const soloAdmin = (req, res, next) => {
+  if (!['admin','superadmin'].includes(req.usuario?.rol))
+    return res.status(403).json({ ok:false, msg:'Solo administradores' });
+  next();
+};
 
-// Crear (solo admin)
-router.post('/', verificarToken, crearConfiguracion);
-
-// Actualizar (solo admin)
-router.put('/:id', verificarToken, actualizarConfiguracion);
+router.get('/',  verificarToken, obtenerConfig);
+router.put('/',  verificarToken, soloAdmin, guardarConfig);
+router.post('/', verificarToken, soloAdmin, guardarConfig);
 
 module.exports = router;

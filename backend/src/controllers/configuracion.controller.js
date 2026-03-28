@@ -1,37 +1,32 @@
-const ConfiguracionModel = require("../models/configuracion.model");
+// backend/src/controllers/configuracion.controller.js
+const ConfigModel = require('../models/configuracion.model');
 
-// ✅ Crear configuración
-async function crearConfiguracion(req, res) {
+const getSid = (req) => parseInt(req.usuario?.sucursal_id);
+
+const obtenerConfig = async (req, res) => {
   try {
-    const config = await ConfiguracionModel.crear(req.body);
-    res.json({ ok: true, configuracion: config });
-  } catch (error) {
-    console.error("Error crear configuración:", error);
-    res.status(500).json({ ok: false, msg: "Error en el servidor" });
+    const config = await ConfigModel.obtener(getSid(req));
+    res.json({ ok: true, config: config || {} });
+  } catch(e) {
+    console.error('Error obtener config:', e);
+    res.status(500).json({ ok: false, msg: 'Error' });
   }
-}
+};
 
-// ✅ Actualizar configuración
-async function actualizarConfiguracion(req, res) {
+const guardarConfig = async (req, res) => {
   try {
-    const { id } = req.params;
-    const config = await ConfiguracionModel.actualizar(id, req.body);
-    res.json({ ok: true, configuracion: config });
-  } catch (error) {
-    console.error("Error actualizar configuración:", error);
-    res.status(500).json({ ok: false, msg: "Error en el servidor" });
+    const config = await ConfigModel.guardar(getSid(req), req.body);
+    res.json({ ok: true, config, msg: 'Configuración guardada' });
+  } catch(e) {
+    console.error('Error guardar config:', e);
+    res.status(500).json({ ok: false, msg: e.message || 'Error' });
   }
-}
+};
 
-// ✅ Obtener configuración
-async function obtenerConfiguracion(req, res) {
-  try {
-    const config = await ConfiguracionModel.obtener();
-    res.json({ ok: true, configuracion: config });
-  } catch (error) {
-    console.error("Error obtener configuración:", error);
-    res.status(500).json({ ok: false, msg: "Error en el servidor" });
-  }
-}
+module.exports = { obtenerConfig, guardarConfig };
 
-module.exports = { crearConfiguracion, actualizarConfiguracion, obtenerConfiguracion };
+// ──────────────────────────────────────────────────────────
+// backend/src/routes/configuracion.routes.js
+// ──────────────────────────────────────────────────────────
+// Agregar en app.js:
+// app.use('/api/configuracion', require('./routes/configuracion.routes'));

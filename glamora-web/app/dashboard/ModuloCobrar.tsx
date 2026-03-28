@@ -31,7 +31,7 @@ interface Cliente {
   descuento_porcentaje: number; membresia_activa: boolean;
 }
 interface Servicio  { id:number; nombre:string; precio:number; categoria_id:number; }
-interface Producto  { id:number; nombre:string; precio:number; stock:number; }
+interface Producto  { id:number; nombre:string; precio:number; stock:number; categoria_id?:number; categoria_nombre?:string; categoria_icono?:string; }
 interface Empleado  { id:number; nombre:string; cargo:string; comision_servicio:number; comision_producto:number; }
 interface Categoria { id:number; nombre:string; icono?:string; }
 interface Cita      { id:number; hora_cita:string; cliente_nombre:string; cliente_id:number; servicio_nombre:string; servicio_precio:number; empleado_nombre?:string; empleado_id?:number; adelanto?:number; estado_pago?:string; tipo_pago?:string; }
@@ -527,6 +527,28 @@ function ModalDetalleVenta({ ventaId, onCerrar, onAnulada, rol }:{
 // ════════════════════════════════════════════════════════
 // PANEL POS - cuenta individual
 // ════════════════════════════════════════════════════════
+
+// ── Botón item (servicio o producto) ─────────────────────
+function ItemBtn({ item, onAdd }:{ item:{id:number;nombre:string;precio:number;stock?:number;_tipo:'servicio'|'producto';categoria_id?:number}; onAdd:()=>void }) {
+  const sinStock = item._tipo==='producto' && item.stock<=0;
+  return (
+    <button
+      disabled={sinStock}
+      onClick={()=>{ if(sinStock){ alert('Sin stock disponible para este producto'); return; } onAdd(); }}
+      title={sinStock?'Sin stock disponible':item.nombre}
+      style={{background:sinStock?`${C.border}44`:C.card,border:`1px solid ${sinStock?C.rojo+'44':C.border}`,borderRadius:10,padding:'12px 10px',textAlign:'left' as const,cursor:sinStock?'not-allowed':'pointer',transition:'border-color 0.12s',display:'flex',flexDirection:'column',gap:4,opacity:sinStock?0.5:1,position:'relative' as const}}
+      onMouseEnter={e=>{ if(!sinStock) e.currentTarget.style.borderColor=item._tipo==='producto'?C.morado:C.acc; }}
+      onMouseLeave={e=>{ e.currentTarget.style.borderColor=sinStock?`${C.rojo}44`:C.border; }}>
+      {sinStock&&<div style={{position:'absolute' as const,top:4,right:6,fontSize:9,fontWeight:800,color:C.rojo}}>SIN STOCK</div>}
+      <div style={{fontSize:12,fontWeight:700,color:sinStock?C.sub:C.texto,lineHeight:1.3}}>{item.nombre}</div>
+      <div style={{fontSize:14,fontWeight:900,color:sinStock?C.sub:item._tipo==='producto'?C.morado:C.acc}}>${Number(item.precio).toFixed(2)}</div>
+      {item._tipo==='producto'&&item.stock!==undefined&&(
+        <div style={{fontSize:10,color:sinStock?C.rojo:C.sub,fontWeight:sinStock?700:400}}>Stock: {item.stock}</div>
+      )}
+    </button>
+  );
+}
+
 function PanelCuenta({ cuenta, onChange, onCobrar, empleados, categorias, servicios, productos, clientes, citasDia, onCargarCita, valorPunto, puntoPorServicio }:{
   cuenta:Cuenta; onChange:(c:Cuenta)=>void; onCobrar:(c:Cuenta)=>void;
   empleados:Empleado[]; categorias:Categoria[]; servicios:Servicio[];
@@ -535,6 +557,7 @@ function PanelCuenta({ cuenta, onChange, onCobrar, empleados, categorias, servic
   valorPunto:number; puntoPorServicio:number;
 }) {
   const [catSel,    setCatSel]    = useState<number|null>(null);
+  const [subcatProd,setSubcatProd] = useState<number|null>(null);
   const [busq,      setBusq]      = useState(cuenta.buscarCli);
   const [showDrop,  setShowDrop]  = useState(false);
   const [showCitas, setShowCitas] = useState(false);
@@ -570,9 +593,10 @@ function PanelCuenta({ cuenta, onChange, onCobrar, empleados, categorias, servic
               <input value={busq}
                 onChange={e=>{setBusq(e.target.value);setShowDrop(true);if(!e.target.value){sf('cliente',null);sf('buscarCli','');}}}
                 onFocus={()=>{if(busq&&!cuenta.cliente)setShowDrop(true);}}
+                onBlur={()=>setTimeout(()=>setShowDrop(false),150)}
                 placeholder='🔍 Buscar cliente o "De paso"...'
                 style={{width:'100%',padding:'8px 10px',boxSizing:'border-box',background:cuenta.cliente?`${C.acc}10`:C.card,border:`1px solid ${cuenta.cliente?C.acc:C.border}`,borderRadius:8,color:C.texto,fontSize:12,outline:'none'}}/>
-              {showDrop&&busq&&!cuenta.cliente&&cliFilt.length>0&&(
+              {showDrop&&busq&&!cuenta.cliente&&cliFilt.length>0&&busq!==cuenta.buscarCli&&(
                 <div style={{position:'absolute',top:'100%',left:0,right:0,background:C.panel,border:`1px solid ${C.border}`,borderRadius:9,zIndex:99,marginTop:3,maxHeight:170,overflowY:'auto',boxShadow:`0 8px 24px rgba(0,0,0,0.5)`}}>
                   <div onClick={()=>{sf('cliente',null);sf('buscarCli','De paso');setBusq('De paso');setShowDrop(false);}}
                     style={{padding:'9px 12px',cursor:'pointer',borderBottom:`1px solid ${C.border}`,display:'flex',alignItems:'center',gap:8,fontSize:12,color:C.sub,fontStyle:'italic'}}
@@ -581,7 +605,7 @@ function PanelCuenta({ cuenta, onChange, onCobrar, empleados, categorias, servic
                     🚶 Cliente de paso (sin registro)
                   </div>
                   {cliFilt.map(c=>(
-                    <div key={c.id} onClick={()=>{sf('cliente',c);sf('buscarCli',c.nombre);setBusq(c.nombre);setShowDrop(false);}}
+                    <div key={c.id} onClick={()=>{sf('cliente',c);sf('buscarCli',c.nombre);setBusq(c.nombre);setShowDrop(false);(document.activeElement as HTMLElement)?.blur();}}
                       style={{padding:'8px 12px',cursor:'pointer',display:'flex',alignItems:'center',gap:9,borderBottom:`1px solid ${C.border}`}}
                       onMouseEnter={e=>e.currentTarget.style.background=`${C.acc}0d`}
                       onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
@@ -612,29 +636,44 @@ function PanelCuenta({ cuenta, onChange, onCobrar, empleados, categorias, servic
           )}
         </div>
 
+
         {/* Categorías */}
         <div style={{padding:'8px 12px',borderBottom:`1px solid ${C.border}`,flexShrink:0,display:'flex',gap:5,flexWrap:'wrap'}}>
-          {[{id:null as number|null,nombre:'Todos',icono:''},...categorias,{id:-1 as number|null,nombre:'Productos',icono:'🛍️'}].map(c=>(
-            <button key={String(c.id)} onClick={()=>setCatSel(c.id)}
-              style={{background:catSel===c.id?`linear-gradient(135deg,${C.acc},${C.acc2})`:C.card,border:`1px solid ${catSel===c.id?'transparent':C.border}`,borderRadius:8,padding:'5px 12px',color:catSel===c.id?'#fff':C.sub,fontSize:11,fontWeight:700,cursor:'pointer',transition:'all 0.13s'}}>
-              {c.icono} {c.nombre}
+          {[{id:null as number|null,nombre:'Todos',icono:''},...categorias,{id:-1 as number|null,nombre:'Productos',icono:'🛍️'}].map(cat=>(
+            <button key={String(cat.id)} onClick={()=>{setCatSel(cat.id);setSubcatProd(null);}}
+              style={{background:catSel===cat.id?`linear-gradient(135deg,${C.acc},${C.acc2})`:C.card,border:`1px solid ${catSel===cat.id?'transparent':C.border}`,borderRadius:8,padding:'5px 12px',color:catSel===cat.id?'#fff':C.sub,fontSize:11,fontWeight:700,cursor:'pointer',transition:'all 0.13s'}}>
+              {cat.icono} {cat.nombre}
             </button>
           ))}
         </div>
 
+        {/* Subcategorías cuando está en Productos */}
+        {catSel===-1&&(
+          <div style={{padding:'5px 12px',borderBottom:`1px solid ${C.border}`,flexShrink:0,display:'flex',gap:4,flexWrap:'wrap',background:`${C.morado}08`}}>
+            <button onClick={()=>setSubcatProd(null)}
+              style={{padding:'3px 10px',borderRadius:6,border:`1px solid ${subcatProd===null?C.morado:C.border}`,background:subcatProd===null?`${C.morado}22`:'transparent',color:subcatProd===null?C.morado:C.sub,fontSize:10,fontWeight:700,cursor:'pointer'}}>
+              Todos
+            </button>
+            {Array.from(new Set(productos.filter(p=>p.categoria_id).map(p=>p.categoria_id))).map(cid=>{
+              const prod = productos.find(p=>p.categoria_id===cid);
+              return prod?(
+                <button key={cid} onClick={()=>setSubcatProd(cid as number)}
+                  style={{padding:'3px 10px',borderRadius:6,border:`1px solid ${subcatProd===cid?C.morado:C.border}`,background:subcatProd===cid?`${C.morado}22`:'transparent',color:subcatProd===cid?C.morado:C.sub,fontSize:10,fontWeight:700,cursor:'pointer'}}>
+                  {prod.categoria_icono||'📦'} {prod.categoria_nombre||'Sin categoría'}
+                </button>
+              ):null;
+            })}
+          </div>
+        )}
+
         {/* Grid servicios/productos */}
         <div style={{flex:1,overflowY:'auto',padding:'10px 12px'}}>
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(148px,1fr))',gap:7}}>
-            {(catSel===-1 ? productos.map(p=>({...p,_tipo:'producto' as const})) : srvFilt.map(s=>({...s,_tipo:'servicio' as const, stock:undefined}))).map(item=>(
-              <button key={`${item._tipo}-${item.id}`}
-                onClick={()=>item._tipo==='producto'?addProducto(item as Producto):addServicio(item as Servicio)}
-                style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:'12px 10px',textAlign:'left',cursor:'pointer',transition:'border-color 0.12s',display:'flex',flexDirection:'column',gap:4}}
-                onMouseEnter={e=>e.currentTarget.style.borderColor=item._tipo==='producto'?C.morado:C.acc}
-                onMouseLeave={e=>e.currentTarget.style.borderColor=C.border}>
-                <div style={{fontSize:12,fontWeight:700,color:C.texto,lineHeight:1.3}}>{item.nombre}</div>
-                <div style={{fontSize:14,fontWeight:900,color:item._tipo==='producto'?C.morado:C.acc}}>${Number(item.precio).toFixed(2)}</div>
-                {item._tipo==='producto'&&item.stock!==undefined&&<div style={{fontSize:10,color:C.sub}}>Stock: {item.stock}</div>}
-              </button>
+            {(catSel===-1
+              ? productos.filter(p=>subcatProd===null||p.categoria_id===subcatProd).map(p=>({...p,_tipo:'producto' as const, stock:p.stock}))
+              : srvFilt.map(s=>({...s,_tipo:'servicio' as const, stock:undefined}))
+            ).map(item=>(
+              <ItemBtn key={`${item._tipo}-${item.id}`} item={item} onAdd={()=>item._tipo==='producto'?addProducto(item as Producto):addServicio(item as Servicio)}/>
             ))}
           </div>
         </div>
@@ -1071,6 +1110,75 @@ export default function ModuloCobrar({ t }: { t: Record<string,string> }) {
     } catch { /* token inválido */ }
   },[]);
 
+  // ── Apertura de caja ─────────────────────────────────────
+  const [apertura,      setApertura]      = useState<{id:number;fondo:number;empleado_nombre?:string;hora:string}|null>(null);
+  const [cargandoAp,    setCargandoAp]    = useState(true);
+  const [empleadosAp,   setEmpleadosAp]   = useState<{id:number;nombre:string;cargo?:string}[]>([]);
+  const [empSelAp,      setEmpSelAp]      = useState('');
+  const [buscarEmpAp,   setBuscarEmpAp]   = useState('');
+  const [fondoAp,       setFondoAp]       = useState('');
+  const [registrandoAp, setRegistrandoAp] = useState(false);
+  const [errorAp,       setErrorAp]       = useState('');
+
+  useEffect(()=>{
+    const verificarApertura = async () => {
+      setCargandoAp(true);
+      try {
+        const [rA, rE] = await Promise.all([
+          fetch(`${API}/api/cierres/apertura`,{headers:{Authorization:`Bearer ${tok()}`}}),
+          fetch(`${API}/api/cierres/empleados`,{headers:{Authorization:`Bearer ${tok()}`}}),
+        ]);
+        const [dA, dE] = await Promise.all([rA.json(), rE.json()]);
+        // La apertura viene de la BD — persiste aunque cierres sesión
+        // Solo se bloquea si hay Corte X sin Y, o cierre de día sin nueva apertura
+        if(dA.ok && dA.apertura && !dA.bloqueada) {
+          setApertura(dA.apertura);
+        }
+        // Si está bloqueada por corte X/cierre día → apertura null → muestra pantalla
+        if(dE.ok) setEmpleadosAp(dE.empleados||[]);
+      } catch(e){ console.error(e); }
+      setCargandoAp(false);
+    };
+    verificarApertura();
+  },[]);
+
+  const registrarApertura = async () => {
+    if(!empSelAp)  return setErrorAp('Selecciona el empleado que abre caja');
+    if(!fondoAp)   return setErrorAp('Ingresa el fondo inicial');
+    setRegistrandoAp(true); setErrorAp('');
+    try {
+      const r = await fetch(`${API}/api/cierres/apertura`,{
+        method:'POST', headers:{Authorization:`Bearer ${tok()}`,'Content-Type':'application/json'},
+        body: JSON.stringify({ fondo:Number(fondoAp), empleado_id:empSelAp }),
+      });
+      const d = await r.json();
+      if(d.ok) {
+        setApertura(d.apertura);
+      }
+      else setErrorAp(d.msg||'Error al registrar');
+    } catch{ setErrorAp('Error de conexión'); }
+    setRegistrandoAp(false);
+  };
+
+  const empsFiltrados = empleadosAp.filter(e=>
+    !buscarEmpAp || e.nombre.toLowerCase().includes(buscarEmpAp.toLowerCase())
+  );
+
+  const [horaActual, setHoraActual] = useState('');
+  const [fechaActual, setFechaActual] = useState('');
+  useEffect(()=>{
+    const actualizar = () => {
+      const ahora = new Date();
+      setFechaActual(ahora.toLocaleDateString('es-SV',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}));
+      setHoraActual(ahora.toLocaleTimeString('es-SV',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
+    };
+    actualizar();
+    const t = setInterval(actualizar, 1000);
+    return () => clearInterval(t);
+  },[]);
+  const fechaHoy = fechaActual;
+  const horaHoy  = horaActual;
+
   const valorPunto       = parseFloat(config?.valor_punto||'0.10');
   const puntoPorServicio = parseInt(config?.puntos_por_servicio||'1');
 
@@ -1172,6 +1280,83 @@ export default function ModuloCobrar({ t }: { t: Record<string,string> }) {
   const totalCuentaAct = cuentaAct ? cuentaAct.items.reduce((s,i)=>s+(i.precio*i.cantidad-i.descuento),0)-(parseFloat(cuentaAct.descGlobal)||0) : 0;
 
   // ── RENDER ──────────────────────────────────────────────
+  // ── Pantalla de bloqueo si no hay apertura ───────────────
+  if(cargandoAp) return (
+    <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:'calc(100vh - 90px)',background:'#060b14',borderRadius:14}}>
+      <div style={{textAlign:'center',color:'#5a7090'}}>
+        <div style={{fontSize:32,marginBottom:8,animation:'spin 1s linear infinite'}}>⏳</div>
+        <div style={{fontSize:13}}>Verificando apertura de caja...</div>
+        <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+      </div>
+    </div>
+  );
+
+  if(!apertura) return (
+    <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:'calc(100vh - 90px)',background:'#060b14',borderRadius:14,border:'1px solid rgba(255,255,255,0.06)'}}>
+      <div style={{width:'100%',maxWidth:440,padding:'0 20px'}}>
+        {/* Header bloqueo */}
+        <div style={{textAlign:'center',marginBottom:28}}>
+          <div style={{fontSize:48,marginBottom:10}}>🔐</div>
+          <div style={{fontSize:22,fontWeight:900,color:'#f0f4ff',letterSpacing:-0.5}}>Apertura de caja</div>
+          <div style={{fontSize:13,color:'#5a7090',marginTop:6}}>{fechaHoy}</div>
+          <div style={{fontSize:28,fontWeight:900,color:'#00d4a8',marginTop:4}}>{horaHoy}</div>
+          <div style={{fontSize:12,color:'#5a7090',marginTop:6}}>Registra el fondo para comenzar o continuar el turno</div>
+        </div>
+
+        {/* Card formulario */}
+        <div style={{background:'#0c1322',border:'1px solid rgba(255,255,255,0.08)',borderRadius:16,padding:'24px'}}>
+          {/* Buscador empleado */}
+          <div style={{marginBottom:16}}>
+            <label style={{fontSize:9,color:'#5a7090',fontWeight:700,display:'block',marginBottom:6,textTransform:'uppercase',letterSpacing:0.8}}>
+              👤 Empleado que abre caja *
+            </label>
+            <input value={buscarEmpAp} onChange={e=>{setBuscarEmpAp(e.target.value);setEmpSelAp('');}}
+              placeholder='Buscar por nombre...'
+              style={{width:'100%',padding:'11px 14px',background:'#060b14',border:'1px solid rgba(255,255,255,0.1)',borderRadius:9,color:'#f0f4ff',fontSize:13,outline:'none',boxSizing:'border-box'}}/>
+            {buscarEmpAp && !empSelAp && (
+              <div style={{background:'#060b14',border:'1px solid rgba(255,255,255,0.1)',borderRadius:9,marginTop:4,maxHeight:160,overflowY:'auto'}}>
+                {empsFiltrados.length===0
+                  ?<div style={{padding:'10px 14px',fontSize:12,color:'#5a7090'}}>Sin resultados</div>
+                  :empsFiltrados.map(e=>(
+                    <div key={e.id} onClick={()=>{setEmpSelAp(String(e.id));setBuscarEmpAp(e.nombre);}}
+                      style={{padding:'10px 14px',cursor:'pointer',borderBottom:'1px solid rgba(255,255,255,0.05)',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                      <div>
+                        <div style={{fontSize:13,fontWeight:600,color:'#f0f4ff'}}>{e.nombre}</div>
+                        {e.cargo&&<div style={{fontSize:10,color:'#5a7090'}}>{e.cargo}</div>}
+                      </div>
+                      <span style={{fontSize:10,color:'#00d4a8',fontWeight:700}}>Seleccionar</span>
+                    </div>
+                  ))
+                }
+              </div>
+            )}
+            {empSelAp&&<div style={{marginTop:5,fontSize:11,color:'#22c87a',fontWeight:600}}>✓ Empleado seleccionado</div>}
+          </div>
+
+          {/* Fondo inicial */}
+          <div style={{marginBottom:20}}>
+            <label style={{fontSize:9,color:'#5a7090',fontWeight:700,display:'block',marginBottom:6,textTransform:'uppercase',letterSpacing:0.8}}>
+              💵 Fondo inicial de caja ($) *
+            </label>
+            <input type='number' step='0.01' min='0' value={fondoAp}
+              onChange={e=>setFondoAp(e.target.value)}
+              placeholder='0.00'
+              style={{width:'100%',padding:'11px 14px',background:'#060b14',border:'1px solid rgba(255,255,255,0.1)',borderRadius:9,color:'#f0f4ff',fontSize:20,fontWeight:700,outline:'none',boxSizing:'border-box',textAlign:'center'}}/>
+          </div>
+
+          {/* Error */}
+          {errorAp&&<div style={{background:'rgba(240,82,82,0.12)',border:'1px solid rgba(240,82,82,0.3)',borderRadius:8,padding:'10px 14px',fontSize:12,color:'#f05252',marginBottom:14,fontWeight:600}}>{errorAp}</div>}
+
+          {/* Botón */}
+          <button onClick={registrarApertura} disabled={registrandoAp}
+            style={{width:'100%',padding:'14px',borderRadius:11,border:'none',background:'linear-gradient(135deg,#00d4a8,#4f8ef7)',color:'#fff',fontWeight:800,fontSize:15,cursor:'pointer',letterSpacing:0.3}}>
+            {registrandoAp?'Registrando...':'🔓 Abrir caja y comenzar'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div style={{display:'flex',flexDirection:'column',height:'calc(100vh - 90px)',background:C.bg,borderRadius:14,overflow:'hidden',border:`1px solid ${C.border}`}}>
 
